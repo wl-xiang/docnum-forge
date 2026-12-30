@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>文号分配系统</title>
+    <!-- Synchronous same-origin script: sets data-theme before first paint (no inline scripts allowed by CSP). -->
+    <script src="/theme-init.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <!-- First-paint skeleton (visible before JS bundle executes; no white flash) -->
+      <div style="position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-family:'Segoe UI','Microsoft YaHei',sans-serif;font-size:14px;background:var(--page-gradient);color:var(--fg-muted,#475569);">
+        <div style="padding:24px 32px;border-radius:16px;background:var(--glass-bg,rgba(255,255,255,0.85));border:1px solid var(--glass-border,rgba(15,23,42,0.08));box-shadow:var(--glass-shadow,0 8px 32px rgba(15,23,42,0.06));">
+          <div style="font-size:20px;font-weight:600;margin-bottom:8px;color:var(--fg,#0f172a);">文号分配系统</div>
+          <div>正在加载工作台…</div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

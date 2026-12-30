@@ -1,0 +1,15 @@
+{
+  "name": "docnum-forge-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Build gates, E2E and visual regression tools for docnum-forge (docnum-hub)",
+  "type": "module",
+  "scripts": {
+    "e2e": "node scripts/e2e-chrome84.mjs",
+    "visual": "node scripts/visual.mjs"
+  },
+  "devDependencies": {
+    "pngjs": "7.0.0",
+    "puppeteer-core": "13.7.0"
+  }
+}
