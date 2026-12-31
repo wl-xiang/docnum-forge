@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import net from 'node:net'
@@ -96,8 +97,81 @@ export function detectCCompiler() {
   return null
 }
 
+/** 解析 go.mod 里声明的最低 go 版本，例如 "1.27.5" -> [1, 27, 5]。 */
+function requiredGoVersion() {
+  try {
+    const text = fs.readFileSync(path.join(ROOT, 'go.mod'), 'utf8')
+    const m = text.match(/^go\s+(\d+(?:\.\d+){0,2})/m)
+    if (!m) return null
+    return m[1].split('.').map((n) => Number(n))
+  } catch (e) {
+    return null
+  }
+}
+
+function parseGoVersion(text) {
+  const m = String(text || '').match(/go(\d+(?:\.\d+){0,2})/)
+  if (!m) return null
+  return m[1].split('.').map((n) => Number(n))
+}
+
+/** 比较两个 go 版本号，返回 >= 0 表示 a 不低于 b。 */
+function compareGoVersion(a, b) {
+  for (let i = 0; i < 3; i++) {
+    const x = a[i] || 0
+    const y = b[i] || 0
+    if (x !== y) return x - y
+  }
+  return 0
+}
+
+/**
+ * 解析可用的 go 可执行文件。
+ * go.mod 声明的最低版本可能高于系统自带版本（系统 go1.20 而 go.mod 要求 1.27.5 时
+ * 会直接报 "invalid go version"）。按候选顺序挑选第一个版本达标的工具链：
+ * 1) GO_BIN 环境变量显式指定
+ * 2) ~/.local/go<所需版本>/bin/go（本地安装的稳定路径）
+ * 3) PATH 中的 go
+ * 全部不达标时回退到第一个存在的候选，让 go 自己报错。
+ */
+export function resolveGoBin() {
+  const exe = process.platform === 'win32' ? 'go.exe' : 'go'
+  const required = requiredGoVersion()
+  const candidates = [
+    process.env.GO_BIN,
+    required ? path.join(os.homedir(), '.local', 'go' + required.join('.'), 'bin', exe) : null,
+    path.join(os.homedir(), '.local', 'go', 'bin', exe),
+    exe,
+  ].filter(Boolean)
+
+  let firstExisting = null
+  for (const c of candidates) {
+    if (c !== exe && !fs.existsSync(c)) continue
+    if (firstExisting === null) firstExisting = c
+    if (!required) return c
+    const ver = parseGoVersion(runSyncCapture(c, ['version'], { timeoutMs: 10000 }).stdout)
+    if (ver && compareGoVersion(ver, required) >= 0) return c
+  }
+  return firstExisting || exe
+}
+
+/**
+ * 构造调用 go 时的环境变量。
+ * 宿主可能导出 GOROOT 指向另一套 go 安装（例如系统 go1.20），会让新工具链去错误的
+ * 标准库路径下找包（"package log/slog is not in std"）。这里以解析出的工具链自身
+ * 的 GOROOT 覆盖，保证标准库与工具链版本一致。
+ */
+export function goEnvVars(baseEnv = process.env) {
+  const env = { ...baseEnv }
+  const probeEnv = { ...env }
+  delete probeEnv.GOROOT
+  const probe = runSyncCapture(resolveGoBin(), ['env', 'GOROOT'], { env: probeEnv, timeoutMs: 15000 })
+  if (probe.code === 0 && probe.stdout) env.GOROOT = probe.stdout.trim()
+  return env
+}
+
 export function goEnv(name) {
-  const r = runSyncCapture('go', ['env', name], { timeoutMs: 15000 })
+  const r = runSyncCapture(resolveGoBin(), ['env', name], { env: goEnvVars(), timeoutMs: 15000 })
   if (r.code !== 0 || !r.stdout) {
     throw new Error('无法执行 go env ' + name + ': ' + r.stderr)
   }
@@ -139,6 +213,8 @@ export function chrome84Path() {
     process.env.CHROME84_PATH,
     path.join(process.env.LOCALAPPDATA || 'C:\\Users\\william\\AppData\\Local', 'navi-e2e', 'chromium84', 'chrome-win', 'chrome.exe'),
     'C:\\Users\\william\\AppData\\Local\\navi-e2e\\chromium84\\chrome-win\\chrome.exe',
+    path.join(os.homedir(), '.cache', 'chrome84', 'chrome-linux', 'chrome'),
+    '/tmp/chrome84-linux/chrome-linux/chrome',
   ].filter(Boolean)
   for (const p of candidates) {
     if (fs.existsSync(p)) return p

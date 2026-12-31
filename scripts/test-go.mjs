@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { ARTIFACTS_DIR, ROOT, detectCCompiler, ensureDir, run } from './lib.mjs'
+import { ARTIFACTS_DIR, ROOT, detectCCompiler, ensureDir, goEnvVars, resolveGoBin, run } from './lib.mjs'
+
+const goBin = resolveGoBin()
 
 const forceRace = process.argv.includes('--force-race')
 const cc = detectCCompiler()
@@ -12,9 +14,9 @@ let code = 0
 
 if (cc) {
   console.log('[test-go] 检测到 C 编译器 ' + cc + '：执行 CGO_ENABLED=1 go test ./... -race -count=1')
-  const r = await run('go', ['test', './...', '-race', '-count=1'], {
+  const r = await run(goBin, ['test', './...', '-race', '-count=1'], {
     cwd: ROOT,
-    env: { ...process.env, CGO_ENABLED: '1' },
+    env: { ...goEnvVars(), CGO_ENABLED: '1' },
     logFile: logPath,
   })
   code = r.code
@@ -28,14 +30,14 @@ if (cc) {
     console.error('[test-go] --force-race 指定但未找到 C 编译器，退出。')
     process.exit(2)
   }
-  const env = { ...process.env, CGO_ENABLED: '0' }
-  const r1 = await run('go', ['test', './...', '-count=1'], { cwd: ROOT, env, logFile: logPath })
+  const env = { ...goEnvVars(), CGO_ENABLED: '0' }
+  const r1 = await run(goBin, ['test', './...', '-count=1'], { cwd: ROOT, env, logFile: logPath })
   if (r1.code !== 0) {
     code = r1.code
   } else {
     // Run named T1–T10 concurrency & fault-injection suite verbosely so timings & evidence land in the log.
     const r2 = await run(
-      'go',
+      goBin,
       ['test', './internal/service', '-run', '^TestT[0-9]+_', '-v', '-count=1'],
       { cwd: ROOT, env, logFile: logPath, timeoutMs: 180000 }
     )

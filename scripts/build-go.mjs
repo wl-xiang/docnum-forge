@@ -7,6 +7,8 @@ import {
   ensureDir,
   exeName,
   goEnv,
+  goEnvVars,
+  resolveGoBin,
   run,
   runSyncCapture,
   sha256File,
@@ -15,7 +17,8 @@ import {
 // Dynamic host target detection — never cross-compile or build multi-platform matrices.
 const goos = goEnv('GOOS')
 const goarch = goEnv('GOARCH')
-const goVersion = runSyncCapture('go', ['version']).stdout
+const goBin = resolveGoBin()
+const goVersion = runSyncCapture(goBin, ['version']).stdout
 
 let commit = 'dev'
 const gitRes = runSyncCapture('git', ['rev-parse', '--short', 'HEAD'], { timeoutMs: 5000 })
@@ -38,8 +41,8 @@ const ldflags = [
 console.log('[build-go] 动态探测本机目标: GOOS=' + goos + ' GOARCH=' + goarch + ' (' + goVersion + ')')
 console.log('[build-go] 仅编译当前机器目标（不交叉编译），CGO_ENABLED=0，go:embed 打包 dist/ ...')
 
-const env = { ...process.env, CGO_ENABLED: '0', GOOS: goos, GOARCH: goarch }
-const res = await run('go', ['build', '-trimpath', '-ldflags', ldflags, '-o', outPath, '.'], { cwd: ROOT, env })
+const env = { ...goEnvVars(), CGO_ENABLED: '0', GOOS: goos, GOARCH: goarch }
+const res = await run(goBin, ['build', '-trimpath', '-ldflags', ldflags, '-o', outPath, '.'], { cwd: ROOT, env })
 if (res.code !== 0) {
   console.error('[build-go] go build 失败，退出码 ' + res.code)
   process.exit(1)

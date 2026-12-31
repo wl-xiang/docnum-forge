@@ -10,7 +10,9 @@ import {
   ensureDir,
   exeName,
   freePort,
+  goEnvVars,
   killTree,
+  resolveGoBin,
   runSyncCapture,
   waitForHttp,
 } from './lib.mjs'
@@ -57,7 +59,7 @@ export async function startServer(opts = {}) {
   const dir = opts.dir || path.join(ARTIFACTS_DIR, 'e2e-runtime', tag + '-' + Date.now() + '-' + Math.floor(Math.random() * 10000))
   ensureDir(dir)
   const port = opts.port || (await freePort())
-  const binPath = path.join(BIN_DIR, exeName())
+  const binPath = opts.binPath || path.join(BIN_DIR, exeName())
   const args = ['--host', '127.0.0.1', '--port', String(port)]
   if (opts.enableSeed) args.push('--enable-seed')
   if (opts.enableSeed === false) args.push('--enable-seed=false')
@@ -435,9 +437,9 @@ export async function createTrackedPage(browser, inst, opts = {}) {
 export function buildTestdataTool() {
   const outDir = ensureDir(path.join(ARTIFACTS_DIR, 'testdata'))
   const toolExe = path.join(outDir, process.platform === 'win32' ? 'xlsx-tool.exe' : 'xlsx-tool')
-  const r = runSyncCapture('go', ['build', '-o', toolExe, './scripts/testdata'], {
+  const r = runSyncCapture(resolveGoBin(), ['build', '-o', toolExe, './scripts/testdata'], {
     cwd: ROOT,
-    env: { ...process.env, CGO_ENABLED: '0' },
+    env: { ...goEnvVars(), CGO_ENABLED: '0' },
     timeoutMs: 90000,
   })
   if (r.code !== 0) throw new Error('构建 xlsx 工具失败：' + r.stdout + '\n' + r.stderr)
