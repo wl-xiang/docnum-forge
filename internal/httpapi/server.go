@@ -78,6 +78,7 @@ func (s *Server) Handler() http.Handler {
 				r.Post("/users/{id}/reset-password", s.handleResetPassword)
 				r.Post("/users/{id}/grant-super", s.handleGrantSuper)
 				r.Post("/users/{id}/revoke-super", s.handleRevokeSuper)
+				r.Delete("/users/{id}", s.handleDeleteUser)
 
 				// Super admin: workspaces lifecycle & member assignment
 				r.Get("/audit-logs", s.handleListAudit)

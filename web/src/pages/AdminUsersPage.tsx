@@ -175,8 +175,8 @@ function AdminUsersInner() {
                         ) : (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s-1)', alignItems: 'center' }}>
                             {(u.workspaceRoles || []).some((r) => r.role === 'workspace_admin')
-                              ? <Badge kind="primary">工作区管理员</Badge>
-                              : <Badge kind="neutral">工作区成员</Badge>}
+                              ? <Badge kind="primary">管理员</Badge>
+                              : <Badge kind="neutral">普通成员</Badge>}
                             <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>
                               {(u.workspaceRoles || []).map((r) => r.workspaceName).join('、')}
                               {(u.workspaceRoles || []).length > 2 ? ' 等 ' + (u.workspaceRoles || []).length + ' 个工作区' : ''}
@@ -247,6 +247,30 @@ function AdminUsersInner() {
                             }
                           >
                             授予超管
+                          </Button>
+                        )}
+                        {!u.isActive && (
+                          <Button
+                            size="sm"
+                            variant="danger-outline"
+                            data-testid={'delete-user-btn-' + u.id}
+                            onClick={() =>
+                              setConfirmAct({
+                                title: '确认永久删除该用户？',
+                                message:
+                                  '删除后「' + u.displayName + '（' + u.username + '）」的账号将被永久移除且无法恢复，' +
+                                  '其工作区成员关系同时解除；该用户的历史申请与审计记录仍按原有快照保留。确认删除？',
+                                danger: true,
+                                okText: '确认删除',
+                                run: async () => {
+                                  await api.del('/users/' + u.id)
+                                  toast.success('用户已删除')
+                                  invalidate()
+                                },
+                              })
+                            }
+                          >
+                            删除
                           </Button>
                         )}
                       </td>

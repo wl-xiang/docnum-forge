@@ -21,6 +21,7 @@ const (
 	UserResetPassword = "user.reset_password"
 	UserGrantSuper    = "user.grant_super"
 	UserRevokeSuper   = "user.revoke_super"
+	UserDelete        = "user.delete"
 	UserImport        = "user.import"
 
 	WorkspaceCreate = "workspace.create"

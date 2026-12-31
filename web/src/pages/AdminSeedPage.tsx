@@ -147,7 +147,7 @@ function AdminSeedInner() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(320px, 1fr)', gap: 'var(--s-4)', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(320px, 1fr)', gap: 'var(--s-4)', alignItems: 'stretch' }}>
         <div className="card card-padded">
           <h2 className="section-title">配置并生成测试批次</h2>
           <Alert tone="warning">

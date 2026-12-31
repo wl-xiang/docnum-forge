@@ -158,6 +158,19 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	writeOK(w, u)
 }
 
+func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
+	id, ae := pathID(r, "id")
+	if ae != nil {
+		writeErr(w, ae)
+		return
+	}
+	if ae := s.svc.DeleteUser(r.Context(), s.user(r), id); ae != nil {
+		writeErr(w, ae)
+		return
+	}
+	writeOK(w, map[string]any{"deleted": true, "id": id})
+}
+
 func (s *Server) handleResetPassword(w http.ResponseWriter, r *http.Request) {
 	id, ae := pathID(r, "id")
 	if ae != nil {

@@ -6,6 +6,7 @@ import type { IconName } from './icons'
 import { Badge, ForbiddenPanel, Select, SkeletonCards } from './ui'
 import { Tooltip } from './Tooltip'
 import { AppearanceEntry } from './AppearanceEntry'
+import { roleLabel } from '../lib/format'
 
 interface NavItem {
   to: string
@@ -125,9 +126,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         <div className="sidebar-footer">
           <div className="sidebar-offline-note" aria-label="离线内网 · Chrome 84+">
-            <span className="nav-icon-slot">
-              <Icon name="shield" size={20} />
-            </span>
             <span className="nav-label">离线内网 · Chrome 84+</span>
           </div>
           <button
@@ -176,7 +174,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <div className="topbar-user-meta" style={{ lineHeight: 1.25 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg)' }}>{user?.displayName}</div>
                 <div style={{ fontSize: 11, color: 'var(--fg-muted)' }}>
-                  {isSuperAdmin ? '超级管理员' : currentWorkspace?.myRole === 'workspace_admin' ? '工作区管理员' : '普通成员'}
+                  {isSuperAdmin ? '超级管理员' : roleLabel(currentWorkspace?.myRole)}
                   {' · '}
                   {user?.username}
                 </div>

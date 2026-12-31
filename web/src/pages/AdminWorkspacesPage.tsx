@@ -253,8 +253,8 @@ function AdminWorkspacesInner() {
                     value={addRole}
                     onChange={setAddRole}
                     options={[
-                      { value: 'member', label: '普通成员' },
-                      { value: 'workspace_admin', label: '工作区管理员' },
+                      { value: 'member', label: roleLabel('member') },
+                      { value: 'workspace_admin', label: roleLabel('workspace_admin') },
                     ]}
                   />
                   <div className="inline-field-action">
@@ -287,8 +287,8 @@ function AdminWorkspacesInner() {
                                 value={m.role}
                                 onChange={(role) => roleMut.mutate({ uid: m.userId, role })}
                                 options={[
-                                  { value: 'member', label: '普通成员' },
-                                  { value: 'workspace_admin', label: '工作区管理员' },
+                                  { value: 'member', label: roleLabel('member') },
+                                  { value: 'workspace_admin', label: roleLabel('workspace_admin') },
                                 ]}
                               />
                             </td>

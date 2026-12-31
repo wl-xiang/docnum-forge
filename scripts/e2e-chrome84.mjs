@@ -1329,8 +1329,8 @@ async function main() {
     for (const c of m1.asideCorners) assertEq(c, '16px', '侧栏外框四角必须 R16')
     for (const c of m1.topbarCorners) assertEq(c, '16px', '顶栏外框四角必须 R16')
     assertEq(m1.topbarH, 56, '顶栏高度保持 56px')
-    assert(Math.abs(m1.asideW - 196) <= 1, '展开宽度应为 196，实测 ' + m1.asideW)
-    assert(Math.abs(m1.topbarLeft - 220) <= 1, '展开态顶栏左缘应为 220，实测 ' + m1.topbarLeft)
+    assert(Math.abs(m1.asideW - 184) <= 1, '展开宽度应为 184，实测 ' + m1.asideW)
+    assert(Math.abs(m1.topbarLeft - 208) <= 1, '展开态顶栏左缘应为 208，实测 ' + m1.topbarLeft)
     assert(Math.abs(m1.topbarLeft - m1.titleLeft) <= 1 && Math.abs(m1.firstCardLeft - m1.titleLeft) <= 1, '顶栏/页面标题/首张卡片左轴必须一致：' + JSON.stringify([m1.topbarLeft, m1.titleLeft, m1.firstCardLeft]))
     assert(Math.abs(m1.brandLogoCx - m1.navIconCx) <= 1 && Math.abs(m1.navIconCx - m1.chevCx) <= 1 && Math.abs(m1.navIconCx - 42) <= 1, '品牌Logo/导航图标/折叠图标中心必须同在 x=42：' + JSON.stringify([m1.brandLogoCx, m1.navIconCx, m1.chevCx]))
     assert(Math.abs(m1.brandTextLeft - m1.navLabelLeft) <= 1 && Math.abs(m1.navLabelLeft - 64) <= 1, '品牌文字与导航文字左缘必须同在 x=64：' + JSON.stringify([m1.brandTextLeft, m1.navLabelLeft]))
@@ -1362,9 +1362,9 @@ async function main() {
     const widths = frames.map((f) => f.w)
     const minW = Math.min.apply(null, widths)
     const maxW = Math.max.apply(null, widths)
-    const intermediate = frames.filter((f) => f.w > 75 && f.w < 185)
+    const intermediate = frames.filter((f) => f.w > 70 && f.w < 175)
     assert(intermediate.length >= 2, '未捕获到宽度插值中间帧（动画可能被跳过或瞬跳）：' + JSON.stringify(frames.slice(0, 8)))
-    assert(minW >= 59.5 && maxW <= 196.5, '收展动画宽度不应越过目标边界（overshoot）：min=' + minW + ' max=' + maxW)
+    assert(minW >= 59.5 && maxW <= 184.5, '收展动画宽度不应越过目标边界（overshoot）：min=' + minW + ' max=' + maxW)
     const maxIconDev = Math.max.apply(null, frames.map((f) => Math.abs(f.iconCx - m1.navIconCx)))
     assert(maxIconDev <= 1.2, '收展过程中图标轴发生偏移，最大偏移=' + maxIconDev.toFixed(2) + 'px')
 
@@ -1402,7 +1402,7 @@ async function main() {
     await adminH.page.click('[data-testid="sidebar-collapse-toggle"]')
     await sleep(800)
     const m4 = await adminH.page.evaluate(measureShellInPage)
-    assert(Math.abs(m4.asideW - 196) <= 1 && m4.collapsed === 'false', '再次点击应恢复展开 196px')
+    assert(Math.abs(m4.asideW - 184) <= 1 && m4.collapsed === 'false', '再次点击应恢复展开 184px')
     return { expanded: { width: m1.asideW, iconAxisX: m1.navIconCx, labelAxisX: m1.navLabelLeft, topbarLeft: m1.topbarLeft, titleLeft: m1.titleLeft }, collapsed: { width: m2.asideW, iconAxisX: m2.navIconCx, topbarLeft: m2.topbarLeft }, animation: { sampledFrames: frames.length, intermediateFrames: intermediate.length, minW, maxW, maxIconAxisDeviationPx: Number(maxIconDev.toFixed(3)) }, tooltipInCollapsed: tipInfo, persistedAfterReload: true }
   })
 
@@ -2249,8 +2249,8 @@ async function main() {
       }
       return { admin: pick('wsadmin_role_check'), member: pick('member_role_check') }
     })
-    assert(roleUi.admin && roleUi.admin.badges.indexOf('工作区管理员') !== -1, '用户管理页必须把区管显示为「工作区管理员」：' + JSON.stringify(roleUi.admin))
-    assert(roleUi.member && roleUi.member.badges.indexOf('工作区成员') !== -1 && roleUi.member.badges.indexOf('工作区管理员') === -1, '用户管理页普通成员必须显示「工作区成员」：' + JSON.stringify(roleUi.member))
+    assert(roleUi.admin && roleUi.admin.badges.indexOf('管理员') !== -1, '用户管理页必须把区管显示为「管理员」：' + JSON.stringify(roleUi.admin))
+    assert(roleUi.member && roleUi.member.badges.indexOf('普通成员') !== -1 && roleUi.member.badges.indexOf('管理员') === -1, '用户管理页普通成员必须显示「普通成员」：' + JSON.stringify(roleUi.member))
 
     // 2) 「测试」标记必须是扁宽胶囊（低矮、两端全圆），全站一致
     const testBadge = await adminH.page.evaluate(() => {
@@ -2269,11 +2269,21 @@ async function main() {
       await adminH.goto(route, 700)
       await sleep(350)
       const bad = await adminH.page.evaluate(() => {
+        // 规则：含文本的数据列表头统一左对齐；操作列（col-actions）表头统一居中
         const out = []
         for (const table of Array.from(document.querySelectorAll('table.ui-table'))) {
           const heads = Array.from(table.querySelectorAll('thead th')).filter((th) => (th.textContent || '').trim().length > 0)
-          const aligns = Array.from(new Set(heads.map((th) => getComputedStyle(th).textAlign)))
-          if (aligns.length > 1) out.push({ aligns, heads: heads.map((th) => (th.textContent || '').trim() + ':' + getComputedStyle(th).textAlign) })
+          const data = heads.filter((th) => (th.className || '').indexOf('col-actions') === -1)
+          const act = heads.filter((th) => (th.className || '').indexOf('col-actions') !== -1)
+          const dataOk = data.every((th) => getComputedStyle(th).textAlign === 'left')
+          const actOk = act.every((th) => getComputedStyle(th).textAlign === 'center')
+          if (!dataOk || !actOk) {
+            out.push({
+              dataAligns: Array.from(new Set(data.map((th) => getComputedStyle(th).textAlign))),
+              actionAligns: Array.from(new Set(act.map((th) => getComputedStyle(th).textAlign))),
+              heads: heads.map((th) => (th.textContent || '').trim() + ':' + getComputedStyle(th).textAlign),
+            })
+          }
         }
         return out
       })
@@ -2293,6 +2303,109 @@ async function main() {
     await shotUi('16-role-and-table-align.png')
     await adminH.assertClean('UI 深度优化专项验收（步骤 20–26）')
     return { roleApiAdmin: adminRow.workspaceRoles, roleApiMember: memberRow.workspaceRoles, roleUi, testBadge, alignRoutesChecked: 7, seededWsNames, seededTemplateNames: tplList.map((t) => t.name) }
+  })
+
+  await runStep('27 停用后可删除用户、侧栏说明精简不截断、生成测试数据左右卡片等高', async () => {
+    // 1) 删除用户：启用状态拒绝（409），停用后方可删除（200）
+    const delUser = (await api(instA, adminToken, 'POST', '/users', { username: 'deleteme_check', displayName: '待删除校验员', password: PASSWORD })).data
+    const delActive = await api(instA, adminToken, 'DELETE', '/users/' + delUser.id)
+    assertEq(delActive.status, 409, '启用状态的用户不得直接删除，必须先停用')
+    await api(instA, adminToken, 'PUT', '/users/' + delUser.id, { isActive: false })
+    const delDisabled = await api(instA, adminToken, 'DELETE', '/users/' + delUser.id)
+    assertEq(delDisabled.status, 200, '停用后的用户应可删除')
+    const afterDel = await api(instA, adminToken, 'GET', '/users?pageSize=200')
+    assert(!(afterDel.data.items || []).some((u) => u.id === delUser.id), '已删除用户不得再出现在用户列表')
+    const delSelf = await api(instA, adminToken, 'DELETE', '/users/' + (await api(instA, adminToken, 'GET', '/auth/me')).data.id)
+    assertEq(delSelf.status, 400, '不得删除当前登录的本人账号')
+
+    // 2) 用户管理页：删除按钮只对停用用户显示，并用真实按钮完成一次删除
+    const stayUser = (await api(instA, adminToken, 'POST', '/users', { username: 'disabled_keep_check', displayName: '停用待删员', password: PASSWORD })).data
+    await api(instA, adminToken, 'PUT', '/users/' + stayUser.id, { isActive: false })
+    await adminH.goto('/admin/users', 800)
+    await sleep(500)
+    const delBtn = await adminH.page.evaluate(() => {
+      const rows = Array.from(document.querySelectorAll('tbody tr'))
+      const activeRows = rows.filter((r) => (r.innerText || '').indexOf('启用中') !== -1)
+      const disabledRows = rows.filter((r) => (r.innerText || '').indexOf('已停用') !== -1)
+      const count = (list) => list.reduce((n, r) => n + r.querySelectorAll('[data-testid^="delete-user-btn-"]').length, 0)
+      return { activeRows: activeRows.length, active: count(activeRows), disabledRows: disabledRows.length, disabled: count(disabledRows) }
+    })
+    assert(delBtn.disabledRows >= 1, '用户管理页应存在已停用用户用于校验删除按钮，实测 ' + JSON.stringify(delBtn))
+    assert(delBtn.activeRows >= 1, '用户管理页应存在启用中的用户用于对照，实测 ' + JSON.stringify(delBtn))
+    assertEq(delBtn.active, 0, '启用中的用户不得出现「删除」按钮')
+    assert(delBtn.disabled >= 1, '已停用用户必须出现「删除」按钮，实测 ' + JSON.stringify(delBtn))
+
+    // 2.1) 用页面上的真实「删除」按钮 + 二次确认完成删除
+    const delSel = '[data-testid="delete-user-btn-' + stayUser.id + '"]'
+    await adminH.page.click(delSel)
+    await sleep(350)
+    const confirmDlg = await adminH.page.evaluate(() => {
+      const dlg = document.querySelector('.modal-panel')
+      return dlg ? (dlg.innerText || '').slice(0, 160) : ''
+    })
+    assert(confirmDlg.indexOf('确认永久删除该用户') !== -1, '删除前必须有二次确认弹窗：' + confirmDlg)
+    await adminH.clickConfirmSubmit()
+    await sleep(600)
+    const afterUiDel = await api(instA, adminToken, 'GET', '/users?pageSize=200')
+    assert(!(afterUiDel.data.items || []).some((u) => u.id === stayUser.id), '通过页面按钮删除后该用户应从列表消失')
+
+    // 3) 侧栏底部说明：移除多余图标，文字不得被截断
+    const noteInfo = await adminH.page.evaluate(() => {
+      const note = document.querySelector('.sidebar-offline-note')
+      if (!note) return null
+      const label = note.querySelector('.nav-label')
+      return {
+        hasIcon: !!note.querySelector('svg'),
+        text: (label ? label.textContent || '' : '').trim(),
+        clipped: label ? label.scrollWidth > label.clientWidth + 1 : false,
+        noteRight: note.getBoundingClientRect().right,
+        sidebarRight: document.querySelector('.sidebar-shell').getBoundingClientRect().right,
+      }
+    })
+    assert(noteInfo && !noteInfo.hasIcon, '侧栏底部说明不应再显示多余图标：' + JSON.stringify(noteInfo))
+    assert(noteInfo && !noteInfo.clipped, '侧栏底部说明文字不得被截断：' + JSON.stringify(noteInfo))
+    assert(noteInfo && noteInfo.noteRight <= noteInfo.sidebarRight + 1, '侧栏底部说明不得溢出侧栏：' + JSON.stringify(noteInfo))
+
+    // 4) 「测试」标记与左侧文字之间须留有间距（在含测试徽标的用户管理页实测）
+    await adminH.goto('/admin/users', 800)
+    await sleep(600)
+    const badgeGap = await adminH.page.evaluate(() => {
+      const badge = document.querySelector('.badge-test')
+      if (!badge) return null
+      const prev = badge.previousElementSibling
+      const b = badge.getBoundingClientRect()
+      const cs = getComputedStyle(badge)
+      const margin = parseFloat(cs.marginLeft) || 0
+      const p = prev ? prev.getBoundingClientRect() : null
+      return {
+        gap: p ? Math.round(b.left - p.right) : null,
+        marginLeft: margin,
+        badgeW: Math.round(b.width),
+        fontSize: cs.fontSize,
+      }
+    })
+    assert(badgeGap, '用户管理页应存在「测试」标记用于实测')
+    assert((badgeGap.gap === null ? badgeGap.marginLeft : badgeGap.gap) >= 4, '「测试」标记与左侧文字须留出间距：' + JSON.stringify(badgeGap))
+    assert(badgeGap.badgeW <= 38, '「测试」标记宽度须保持扁窄：' + JSON.stringify(badgeGap))
+
+    // 5) 生成测试数据页：左右两张卡片高度一致
+    await adminH.goto('/admin/seed', 800)
+    await sleep(600)
+    const seedCards = await adminH.page.evaluate(() => {
+      // 找到直接包含两张卡片的并排容器
+      let cards = []
+      for (const el of Array.from(document.querySelectorAll('.page-container div'))) {
+        const kids = Array.from(el.children).filter((c) => c.classList.contains('card'))
+        if (kids.length === 2) { cards = kids; break }
+      }
+      return cards.map((c) => Math.round(c.getBoundingClientRect().height))
+    })
+    assert(seedCards.length === 2, '生成测试数据页应有两张并排卡片，实测 ' + seedCards.length)
+    assert(Math.abs(seedCards[0] - seedCards[1]) <= 1, '生成测试数据页左右卡片高度必须一致，实测 ' + JSON.stringify(seedCards))
+
+    await shotUi('17-delete-user-and-seed-cards.png')
+    await adminH.assertClean('UI 深度优化专项验收（步骤 20–27）')
+    return { deleteUser: { activeStatus: delActive.status, disabledStatus: delDisabled.status, selfDeleteStatus: delSelf.status }, delBtn, noteInfo, seedCards, badgeGap }
   })
 
   report.summary = { total: report.steps.length, passed: report.steps.filter((s) => s.ok).length, failed: report.steps.filter((s) => !s.ok).length }

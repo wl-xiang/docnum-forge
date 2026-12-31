@@ -32,7 +32,7 @@
   --r-2xl: 20px;
 
   /* 侧栏几何：图标轴 x=42、文字轴 x=64（收展不移动），收起时图标在窄条内居中 */
-  --sidebar-w: 196px;
+  --sidebar-w: 184px;
   --sidebar-w-collapsed: 60px;
   --sidebar-label-max: 126px;
 
@@ -833,11 +833,13 @@ body {
 /* 「测试」标记：扁宽胶囊（低矮、宽扁、两端全圆），与常规方形徽标明显区分 */
 .badge-test {
   height: 18px;
-  padding: 0 var(--s-2);
+  padding: 0 5px;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.4px;
+  letter-spacing: 0;
+  /* 与左侧姓名/账号文字留出呼吸间距 */
+  margin-left: 6px;
   color: var(--badge-test-fg);
   background: var(--badge-test-bg);
   border: 1px dashed var(--badge-test-border);
@@ -920,7 +922,7 @@ table.ui-table {
 /* 表头文本全局统一左对齐：操作列的表头同样左对齐，
    避免同一张表内出现「左对齐 + 右对齐」混排（勾选列是图标列，居中不受影响）。 */
 .ui-table thead th.col-actions {
-  text-align: left;
+  text-align: center;
 }
 /* Direct children only: flex action groups already use gap/polyfill and must not get double margins */
 .ui-table .col-actions > .btn + .btn {
@@ -1326,11 +1328,12 @@ table.ui-table {
   align-items: center;
   width: 100%;
   height: 32px;
-  padding: 0 var(--s-2);
+  /* 无图标后仍与导航文字保持同一左轴（x=64）；右侧不留内距以容纳完整文案 */
+  padding: 0 0 0 28px;
   margin-bottom: var(--s-2);
   border-radius: var(--r-nav-item);
   color: var(--fg-muted);
-  font-size: 12px;
+  font-size: 11px;
   white-space: nowrap;
   overflow: hidden;
   cursor: default;

@@ -57,7 +57,7 @@ export function roleLabel(role?: string): string {
     case 'super_admin':
       return '超级管理员'
     case 'workspace_admin':
-      return '工作区管理员'
+      return '管理员'
     case 'member':
       return '普通成员'
     default:

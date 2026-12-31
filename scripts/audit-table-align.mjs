@@ -31,11 +31,21 @@ const AUDIT_IN_PAGE = () => {
     }))
     // 只比较「含文本的表头」：勾选列是图标列（无文本），其居中属于图标语义而非表头文本对齐
     const textCols = cols.filter((c) => c.text.length > 0)
+    const dataCols = textCols.filter((c) => c.cls.indexOf('col-actions') === -1)
+    const actionCols = textCols.filter((c) => c.cls.indexOf('col-actions') !== -1)
+    const dataAligns = Array.from(new Set(dataCols.map((c) => c.align)))
+    const actionAligns = Array.from(new Set(actionCols.map((c) => c.align)))
     tables.push({
       headers: cols,
       textHeaders: textCols,
+      dataAligns,
+      actionAligns,
       distinct: Array.from(new Set(textCols.map((c) => c.align))),
-      mixed: new Set(textCols.map((c) => c.align)).size > 1,
+      mixed:
+        dataAligns.length > 1 ||
+        actionAligns.length > 1 ||
+        (dataAligns.length > 0 && dataAligns[0] !== 'left') ||
+        (actionAligns.length > 0 && actionAligns[0] !== 'center'),
     })
   }
   return tables
@@ -75,7 +85,7 @@ try {
     report.mixedTables += mixed.length
     console.log('[align] ' + route + '  表格 ' + tables.length + '  混排 ' + mixed.length)
     for (const t of mixed) {
-      console.log('   ✗ 表头对齐不一致：' + t.headers.map((c) => c.text + '(' + c.align + ')').join(' | '))
+      console.log('   ✗ 表头对齐不一致：数据列[' + (t.dataAligns.join('/') || '—') + '] 操作列[' + (t.actionAligns.join('/') || '—') + '] → ' + t.headers.map((c) => c.text + '(' + c.align + ')').join(' | '))
     }
   }
 

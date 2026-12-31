@@ -229,6 +229,52 @@ func (s *Service) SetSuperAdmin(ctx context.Context, actor *model.User, targetID
 	return s.UpdateUser(ctx, actor, targetID, UpdateUserInput{IsSuperAdmin: &b}, act)
 }
 
+// DeleteUser 永久删除一个已停用的账号。
+// 业务约束：用户不能直接删除，必须先停用；停用状态可删除，以清理不再使用的账号。
+func (s *Service) DeleteUser(ctx context.Context, actor *model.User, targetID int64) *model.AppError {
+	if actor == nil || !actor.IsSuperAdmin {
+		return model.Forbidden("仅超级管理员可删除用户")
+	}
+	if actor.ID == targetID {
+		return model.BadRequest("不能删除当前登录的本人账号")
+	}
+	cur, err := repo.GetUserByID(ctx, s.DB.Read, targetID)
+	if err != nil {
+		return model.Internal(err)
+	}
+	if cur == nil {
+		return model.NotFound("用户不存在")
+	}
+	if cur.IsActive {
+		return model.Conflict("该用户处于启用状态，请先停用后再删除")
+	}
+	var deletedMembers int64
+	err = s.tx(ctx, func(tctx context.Context, q db.Querier) error {
+		// 先解除工作区成员关系（workspace_members.user_id 外键指向 users）
+		n, derr := repo.DeleteMembersByUsers(tctx, q, []int64{targetID})
+		if derr != nil {
+			return derr
+		}
+		deletedMembers = n
+		if _, derr := repo.DeleteUser(tctx, q, targetID); derr != nil {
+			return derr
+		}
+		aid := actor.ID
+		tid := targetID
+		return s.auditQ(tctx, q, audit.Entry{
+			ActorID: &aid, Action: audit.UserDelete, TargetType: "user", TargetID: &tid,
+			Detail: map[string]any{
+				"username": cur.Username, "displayName": cur.DisplayName,
+				"removedMemberships": deletedMembers, "wasSuperAdmin": cur.IsSuperAdmin,
+			},
+		})
+	})
+	if err != nil {
+		return model.WrapError(err)
+	}
+	return nil
+}
+
 type ResetPasswordResult struct {
 	Password string `json:"password"` // only returned to super admin in this response
 }

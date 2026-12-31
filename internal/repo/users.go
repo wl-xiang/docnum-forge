@@ -177,6 +177,28 @@ func UpdateUser(ctx context.Context, q db.Querier, u *model.User) error {
 	return err
 }
 
+// DeleteMembersByUsers 删除指定账号在所有工作区的成员关系（删除用户前必须先解除外键约束）。
+func DeleteMembersByUsers(ctx context.Context, q db.Querier, userIDs []int64) (int64, error) {
+	if len(userIDs) == 0 {
+		return 0, nil
+	}
+	ph, args := inClauseInts(userIDs)
+	res, err := q.ExecContext(ctx, `DELETE FROM workspace_members WHERE user_id IN (`+ph+`)`, args...)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// DeleteUser 永久删除一个账号（调用方须已确认该账号已停用）。
+func DeleteUser(ctx context.Context, q db.Querier, id int64) (int64, error) {
+	res, err := q.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, id)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
 func CountActiveSuperAdminsExcluding(ctx context.Context, q db.Querier, excludeID int64) (int64, error) {
 	var n int64
 	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE is_super_admin=1 AND is_active=1 AND id != ?`, excludeID).Scan(&n)

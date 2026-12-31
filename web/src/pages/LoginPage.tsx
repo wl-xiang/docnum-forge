@@ -68,10 +68,10 @@ export default function LoginPage() {
         <div style={{ width: '100%', maxWidth: 920, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--s-8)', alignItems: 'center' }}>
           <div style={{ padding: 'var(--s-6)' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--s-3)', marginBottom: 'var(--s-6)' }}>
-              <div style={{ width: 48, height: 48, borderRadius: 'var(--r-lg)', background: 'var(--primary-btn-bg)', color: 'var(--primary-btn-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="logo" size={24} />
+              <div style={{ width: 40, height: 40, borderRadius: 'var(--r-md)', background: 'var(--primary-btn-bg)', color: 'var(--primary-btn-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Icon name="logo" size={20} />
               </div>
-              <span style={{ fontSize: 14, color: 'var(--fg-muted)', fontWeight: 500 }}>离线内网文号管理平台</span>
+              <span style={{ fontSize: 16, color: 'var(--fg-muted)', fontWeight: 500, lineHeight: 1.4 }}>离线内网文号管理平台</span>
             </div>
             <h1 style={{ fontSize: 32, fontWeight: 700, lineHeight: 1.3, margin: 0, color: 'var(--fg)' }}>文号分配系统</h1>
             <p style={{ fontSize: 14, color: 'var(--fg-muted)', lineHeight: 1.7, marginTop: 'var(--s-4)', maxWidth: 420 }}>
