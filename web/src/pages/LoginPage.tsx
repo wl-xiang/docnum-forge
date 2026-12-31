@@ -90,7 +90,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="card" style={{ padding: 'var(--s-8)' }}>
+          <div className="card card-pad-8">
             <h2 style={{ fontSize: 20, fontWeight: 600, margin: '0 0 var(--s-1)', color: 'var(--fg)' }}>账号登录</h2>
             <div style={{ fontSize: 13, color: 'var(--fg-muted)', marginBottom: 'var(--s-6)' }}>请输入你的内网登录账号与密码</div>
 

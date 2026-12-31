@@ -1,32 +1,93 @@
 import { describe, expect, it } from 'vitest'
-import { nestedRadius } from '../radius'
+import fs from 'node:fs'
+import { computeCornerRadii, computeNestedRadius, radiusPx } from '../radius'
 
-describe('nestedRadius (§7.4.4 同心嵌套圆角)', () => {
-  it('匹配计划书 §7.4.4 表格全部 4 个示例', () => {
-    expect(nestedRadius(16, 20, 1)).toBe(0) // 卡片 → 内部容器
-    expect(nestedRadius(20, 12, 1)).toBe(7) // 卡片 → 内部容器
-    expect(nestedRadius(12, 0, 1)).toBe(11) // 表格外框 → 表头
-    expect(nestedRadius(16, 16, 1)).toBe(0) // 弹窗 → 内容区
+describe('computeNestedRadius（用户指定同心/光学校正规则）', () => {
+  it('d ≤ 0.5R：紧邻共圆心 r = R - d（含 0.5R 边界）', () => {
+    expect(computeNestedRadius({ R: 16, B: 12, border: 1, padding: 0 })).toBe(15)
+    expect(computeNestedRadius({ R: 16, B: 12, border: 1, padding: 7 })).toBe(8) // d=8 = 0.5R
+    expect(computeNestedRadius({ R: 12, B: 6, border: 1, padding: 4 })).toBe(7) // 下拉菜单项
   })
 
-  it('内层圆角不为负数', () => {
-    expect(nestedRadius(4, 20, 1)).toBe(0)
-    expect(nestedRadius(0, 0, 0)).toBe(0)
+  it('0.5R < d ≤ 1.25R：平台段保持 0.5R', () => {
+    expect(computeNestedRadius({ R: 16, B: 12, border: 1, padding: 8 })).toBe(8) // d=9
+    expect(computeNestedRadius({ R: 16, B: 20, border: 1, padding: 19 })).toBe(8) // d=20 = 1.25R
+    expect(computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 })).toBe(6) // 侧栏项/块芯片/设置浮层内控件
   })
 
-  it('默认边框宽度为 1，显式传 border=0 时不扣边框', () => {
-    expect(nestedRadius(12, 4)).toBe(7)
-    expect(nestedRadius(12, 4, 0)).toBe(8)
+  it('1.25R < d < 2R：从 0.5R 线性过渡到 B；d ≥ 2R 保持 B', () => {
+    // R=16, 0.5R=8, 区间 [20, 32]，d=26 正好中点
+    expect(computeNestedRadius({ R: 16, B: 16, border: 1, padding: 25 })).toBeCloseTo(12, 6)
+    expect(computeNestedRadius({ R: 16, B: 12, border: 1, padding: 20 })).toBeCloseTo(8.333333, 4)
+    // chip 内子控件：父 R=6（修正后的 chip），B=8，d=1+8=9，落在 (7.5, 12) 过渡段 t=1/3
+    expect(computeNestedRadius({ R: 6, B: 8, border: 1, padding: 8 })).toBeCloseTo(4.6666667, 5)
+    expect(radiusPx(computeNestedRadius({ R: 6, B: 8, border: 1, padding: 8 }))).toBe('4.67px')
+    expect(computeNestedRadius({ R: 16, B: 12, border: 1, padding: 31 })).toBe(12) // d=32 = 2R
+    expect(computeNestedRadius({ R: 16, B: 12, border: 1, padding: 60 })).toBe(12)
   })
 
-  it('内层圆角不超过组件短边的一半（短边为高度）', () => {
-    // outer=20, pad=2, border=1 -> 17；组件高 20 -> 短边一半为 10
-    expect(nestedRadius(20, 2, 1, 100, 20)).toBe(10)
-    // 组件宽 24、高 80 -> 短边一半 12
-    expect(nestedRadius(30, 2, 1, 24, 80)).toBe(12)
+  it('已量到总距 d 时描边只计一次；保留短边一半上限与非等距/胶囊形状约束', () => {
+    expect(computeNestedRadius({ R: 20, B: 8, border: 4, padding: 6, measuredD: 10 })).toBe(10) // d=10=0.5R，不再加 border
+    expect(computeNestedRadius({ R: 16, B: 20, border: 1, padding: 0, width: 100, height: 12 })).toBe(6)
+    expect(computeNestedRadius({ R: 12, B: 999, border: 1, padding: 4, preserveShape: true })).toBe(999)
+    // 非等距角：构建画布上方有工具栏，顶距远大于左右内距 -> 保留独立 B=12
+    expect(computeNestedRadius({ R: 16, B: 12, preserveShape: true })).toBe(12)
+    // 胶囊头像/开关轨道短边一半封顶
+    expect(computeNestedRadius({ R: 16, B: 999, width: 30, height: 30 })).toBeLessThanOrEqual(15)
+
+    const corners = computeCornerRadii({ R: 16, B: 8, border: 1, topInset: 12, leftInset: 12, rightInset: 30 })
+    expect(corners.topLeft).toBe(8)
+    expect(corners.topRight).toBe(8)
   })
 
-  it('短边足够大时保留公式计算值（不强制缩小）', () => {
-    expect(nestedRadius(20, 12, 1, 400, 200)).toBe(7)
+  it('关键设计配对的数值与 radiusPx 格式化', () => {
+    const pairs = {
+      navItem: computeNestedRadius({ R: 16, B: 8, border: 1, padding: 12 }),
+      popoverInner: computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
+      menuItem: computeNestedRadius({ R: 12, B: 6, border: 1, padding: 4 }),
+      tabItem: computeNestedRadius({ R: 12, B: 8, border: 1, padding: 2 }),
+      calendarDay: computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
+      tableHeaderInner: computeNestedRadius({ R: 12, B: 8, border: 1, padding: 0 }),
+      chip: computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
+      chipControl: computeNestedRadius({ R: 6, B: 8, border: 1, padding: 8 }),
+      chipBadge: computeNestedRadius({ R: 6, B: 6, border: 1, padding: 8 }),
+    }
+    expect({ ...pairs, chipControl: 0 }).toEqual({
+      navItem: 8,
+      popoverInner: 6,
+      menuItem: 7,
+      tabItem: 9,
+      calendarDay: 6,
+      tableHeaderInner: 11,
+      chip: 6,
+      chipControl: 0,
+      chipBadge: 4,
+    })
+    expect(pairs.chipControl).toBeCloseTo(14 / 3, 12)
+    expect(radiusPx(pairs.chipControl)).toBe('4.67px')
+    expect(radiusPx(pairs.chipBadge)).toBe('4px')
+  })
+
+  it('index.css 中的派生圆角变量与公式计算结果一致（误差 ≤0.01px）', () => {
+    const css = fs.readFileSync(new URL('../../styles/index.css', import.meta.url), 'utf8')
+    const expected: Record<string, number> = {
+      '--r-nav-item': computeNestedRadius({ R: 16, B: 8, border: 1, padding: 12 }),
+      '--r-popover-inner': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
+      '--r-menu-item': computeNestedRadius({ R: 12, B: 6, border: 1, padding: 4 }),
+      '--r-tab-item': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 2 }),
+      '--r-calendar-day': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
+      '--r-chip-radius': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
+      '--r-chip-control': computeNestedRadius({ R: 6, B: 8, border: 1, padding: 8 }),
+      '--r-chip-badge': computeNestedRadius({ R: 6, B: 6, border: 1, padding: 8 }),
+      '--r-table-header-inner': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 0 }),
+    }
+    for (const [token, value] of Object.entries(expected)) {
+      const m = new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*([0-9.]+)px').exec(css)
+      expect(m, token + ' 应为纯 px 数值').not.toBeNull()
+      expect(Math.abs(Number(m![1]) - value)).toBeLessThanOrEqual(0.01)
+    }
+    // 构建画布相对弹窗非等距保留独立 B=12
+    const canvas = /--r-builder-canvas:\s*([0-9.]+)px/.exec(css)
+    expect(canvas && Number(canvas[1])).toBe(12)
   })
 })

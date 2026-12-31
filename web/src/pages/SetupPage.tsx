@@ -81,7 +81,7 @@ export default function SetupPage() {
         <ThemeToggle />
       </div>
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--s-6)' }}>
-        <div className="card" style={{ width: '100%', maxWidth: 520, padding: 'var(--s-8)' }}>
+        <div className="card card-pad-8" style={{ width: '100%', maxWidth: 520 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-3)', marginBottom: 'var(--s-6)' }}>
             <div style={{ width: 44, height: 44, borderRadius: 'var(--r-lg)', background: 'var(--primary-btn-bg)', color: 'var(--primary-btn-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="shield" size={24} />

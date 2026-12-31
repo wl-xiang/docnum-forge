@@ -129,19 +129,19 @@ function AdminUsersInner() {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 'var(--s-4)', marginBottom: 'var(--s-4)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 180px 180px auto', gap: 'var(--s-3)', alignItems: 'end' }}>
+      <div className="card card-pad-4" style={{ marginBottom: 'var(--s-4)' }}>
+        <div className="filter-grid filter-grid-4">
           <TextInput label="账号 / 姓名" placeholder="模糊搜索，回车查询" value={kwInput} onChange={(e) => setKwInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { setKeyword(kwInput.trim()); setPage(1) } }} />
           <Select label="账号状态" value={status} onChange={(v) => { setStatus(v); setPage(1) }} options={[{ value: 'all', label: '全部' }, { value: 'active', label: '启用中' }, { value: 'disabled', label: '已停用' }]} />
           <Select label="超级管理员" value={superFilter} onChange={(v) => { setSuperFilter(v); setPage(1) }} options={[{ value: '', label: '全部用户' }, { value: 'true', label: '仅超级管理员' }, { value: 'false', label: '非超级管理员' }]} />
-          <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
+          <div className="filter-actions">
             <Button variant="primary" onClick={() => { setKeyword(kwInput.trim()); setPage(1) }}>查询</Button>
             <Button variant="secondary" onClick={() => { setKeyword(''); setKwInput(''); setStatus('all'); setSuperFilter(''); setPage(1) }}>重置</Button>
           </div>
         </div>
       </div>
 
-      <div className="card" style={{ padding: 'var(--s-4)' }}>
+      <div className="card card-pad-4">
         <div className="table-shell">
           <div className="table-scroll">
             <table className="ui-table" data-testid="admin-users-table">
@@ -271,14 +271,11 @@ function AdminUsersInner() {
           {cErr && <Alert tone="danger">{cErr}</Alert>}
           <TextInput label="登录名" required value={cUser} onChange={(e) => setCUser(e.target.value)} placeholder="4–32 位小写字母、数字、_ . -" hint="创建后自动转为小写，登录名不可修改" data-testid="new-username" />
           <TextInput label="显示姓名" required value={cName} onChange={(e) => setCName(e.target.value)} placeholder="真实姓名" data-testid="new-displayname" />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--s-2)' }}>
-              <div style={{ flex: 1 }}>
-                <TextInput label="初始密码" required value={cPwd} onChange={(e) => setCPwd(e.target.value)} data-testid="new-password" />
-              </div>
-              <Button variant="secondary" onClick={() => setCPwd(generatePassword(12))} style={{ marginBottom: 1 }}>随机生成</Button>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-2)', alignItems: 'start' }}>
+            <TextInput label="初始密码" required value={cPwd} onChange={(e) => setCPwd(e.target.value)} data-testid="new-password" hint="请记录该初始密码并告知用户，首次登录后建议前往「个人设置」修改。" />
+            <div className="inline-field-action">
+              <Button variant="secondary" onClick={() => setCPwd(generatePassword(12))}>随机生成</Button>
             </div>
-            <div className="field-hint">请记录该初始密码并告知用户，首次登录后建议前往「个人设置」修改。</div>
           </div>
           <Checkbox checked={cSuper} onChange={setCSuper} label="同时授予超级管理员权限" />
         </div>
@@ -456,7 +453,7 @@ function UserImportModal({ onClose, onDone }: { onClose: () => void; onDone: () 
 
         {preview && (
           <div data-testid="user-import-preview-panel">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 'var(--s-2)', marginBottom: 'var(--s-3)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--s-2)', marginBottom: 'var(--s-3)' }}>
               <Badge kind="neutral">总行数 {preview.totalRows}</Badge>
               <Badge kind="success">通过 {preview.passCount}</Badge>
               <Badge kind="warning">警告 {preview.warningCount}</Badge>
@@ -506,7 +503,7 @@ function UserImportModal({ onClose, onDone }: { onClose: () => void; onDone: () 
               </div>
             </div>
 
-            <div style={{ marginTop: 'var(--s-4)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--s-4)', alignItems: 'end' }}>
+            <div style={{ marginTop: 'var(--s-4)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 'var(--s-4)', alignItems: 'start' }}>
               <TextInput
                 label="统一初始密码（可选）"
                 value={uniformPwd}
@@ -514,8 +511,11 @@ function UserImportModal({ onClose, onDone }: { onClose: () => void; onDone: () 
                 placeholder="留空则每人随机生成 12 位初始密码"
                 hint="填写时须为 8–72 字节；所有导入账号共用此初始密码"
               />
-              <div style={{ paddingBottom: 'var(--s-1)' }}>
-                <Switch checked={allOrNothing} onChange={setAllOrNothing} label="提交期冲突整单回滚（allOrNothing，默认开启）" />
+              <div>
+                <div className="field-label">提交期冲突处理策略</div>
+                <div style={{ height: 36, display: 'flex', alignItems: 'center' }}>
+                  <Switch checked={allOrNothing} onChange={setAllOrNothing} label="冲突整单回滚（allOrNothing）" />
+                </div>
               </div>
             </div>
 

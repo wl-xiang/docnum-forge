@@ -153,12 +153,11 @@ function AdminSeedInner() {
           <Alert tone="warning">
             每次生成会创建独立的「样例·」前缀工作区与独立测试账号，不影响已有正式工作区。测试账号全部使用统一密码 <strong>test@1234</strong>。
           </Alert>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--s-4)', marginTop: 'var(--s-4)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--s-4)', marginTop: 'var(--s-4)' }}>
             <TextInput label="工作区数量（1–5）" value={wsCount} onChange={(e) => setWsCount(e.target.value.replace(/[^0-9]/g, ''))} />
             <TextInput label="每工作区用户数（2–20）" value={usersPerWs} onChange={(e) => setUsersPerWs(e.target.value.replace(/[^0-9]/g, ''))} />
             <TextInput label="每工作区模板数（1–5）" value={tplsPerWs} onChange={(e) => setTplsPerWs(e.target.value.replace(/[^0-9]/g, ''))} />
             <TextInput label="每模板申请数（1–200）" value={appsPerTpl} onChange={(e) => setAppsPerTpl(e.target.value.replace(/[^0-9]/g, ''))} />
-            <TextInput label="随机种子（0 = 每次随机）" value={seedVal} onChange={(e) => setSeedVal(e.target.value.replace(/[^0-9]/g, ''))} />
           </div>
 
           {busy && (
@@ -170,10 +169,13 @@ function AdminSeedInner() {
             </div>
           )}
 
-          <div style={{ marginTop: 'var(--s-5)' }}>
-            <Button variant="primary" loading={genMut.isPending} disabled={busy} onClick={() => genMut.mutate()} data-testid="seed-generate-btn">
-              一键生成测试数据
-            </Button>
+          <div style={{ marginTop: 'var(--s-4)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-3)', alignItems: 'start' }}>
+            <TextInput label="随机种子（0 = 每次随机）" value={seedVal} onChange={(e) => setSeedVal(e.target.value.replace(/[^0-9]/g, ''))} />
+            <div className="inline-field-action">
+              <Button variant="primary" loading={genMut.isPending} disabled={busy} onClick={() => genMut.mutate()} data-testid="seed-generate-btn">
+                一键生成测试数据
+              </Button>
+            </div>
           </div>
         </div>
 

@@ -474,9 +474,24 @@ async function main() {
       if (JSON.stringify(rootS) !== JSON.stringify(['4px', '8px', '12px', '16px', '20px', '24px', '32px', '40px'])) tokenIssues.push('root spacing tokens=' + rootS.join(','))
       if (tokenIssues.length > 0) allTokenPass = false
 
+      // Chrome 84 headless captureBeyondViewport keeps layout viewport at 940px and leaves
+      // fixed-position / below-fold paint regions blank below 940px. Resize viewport to full
+      // content height so 100% of pixels are genuinely laid out and painted, then restore 1500x940.
+      await h.page.mouse.move(4, 4)
+      await h.page.evaluate(() => window.scrollTo(0, 0))
+      const fullH = await h.page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0))
+      const vpH = Math.max(940, Math.min(3200, Math.ceil(fullH)))
+      await h.page.setViewport({ width: 1500, height: vpH })
+      await sleep(180)
+      const realH = await h.page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0))
+      if (Math.ceil(realH) > vpH) {
+        await h.page.setViewport({ width: 1500, height: Math.min(3400, Math.ceil(realH)) })
+        await sleep(120)
+      }
       const fileName = def.slug + '-' + theme + '.png'
       const outPath = path.join(SHOT_DIR, fileName)
-      await h.page.screenshot({ path: outPath, fullPage: true })
+      await h.page.screenshot({ path: outPath, fullPage: false })
+      await h.page.setViewport({ width: 1500, height: 940 })
 
       pageEntry.themes[theme] = {
         screenshot: 'docs/screenshots/' + fileName,

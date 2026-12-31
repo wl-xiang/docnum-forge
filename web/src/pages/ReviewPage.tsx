@@ -22,6 +22,7 @@ import {
   useToast,
 } from '../components/ui'
 import { NoWorkspaceGuard } from '../components/Layout'
+import { Tooltip } from '../components/Tooltip'
 
 export default function ReviewPage() {
   return (
@@ -177,8 +178,8 @@ function ReviewInner() {
         />
       </div>
 
-      <div className="card" style={{ padding: 'var(--s-4)', marginBottom: 'var(--s-4)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr auto', gap: 'var(--s-3)', alignItems: 'end' }}>
+      <div className="card card-pad-4" style={{ marginBottom: 'var(--s-4)' }}>
+        <div className="filter-grid filter-grid-3">
           <Select
             label="文号模板"
             value={templateId}
@@ -192,7 +193,7 @@ function ReviewInner() {
             onChange={(e) => setApplicantInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { setApplicantKw(applicantInput.trim()); setPage(1) } }}
           />
-          <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
+          <div className="filter-actions">
             <Button variant="primary" onClick={() => { setApplicantKw(applicantInput.trim()); setPage(1) }}>查询</Button>
             <Button variant="secondary" onClick={() => { setTemplateId(''); setApplicantKw(''); setApplicantInput(''); setPage(1) }}>重置</Button>
           </div>
@@ -235,13 +236,13 @@ function ReviewInner() {
         </div>
       )}
 
-      <div className="card" style={{ padding: 'var(--s-4)' }} data-dense={items.length > 50 ? 'true' : 'false'}>
+      <div className="card card-pad-4" data-dense={items.length > 50 ? 'true' : 'false'}>
         <div className="table-shell">
           <div className="table-scroll">
             <table className="ui-table" data-testid="review-table">
               <thead>
                 <tr>
-                  <th style={{ width: 44 }}>
+                  <th className="col-check" style={{ width: 44 }}>
                     <Checkbox
                       checked={allChecked}
                       indeterminate={selected.length > 0 && !allChecked}
@@ -272,7 +273,7 @@ function ReviewInner() {
                     const checked = selected.indexOf(app.id) !== -1
                     return (
                       <tr key={app.id} data-review-row={app.id}>
-                        <td>
+                        <td className="col-check">
                           {app.status === 'pending' ? (
                             <Checkbox checked={checked} onChange={(v) => toggleOne(app.id, v)} label="" />
                           ) : (
@@ -281,7 +282,7 @@ function ReviewInner() {
                         </td>
                         <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{app.display}</td>
                         <td style={{ maxWidth: 260 }}>
-                          <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={app.title}>{app.title}</div>
+                          <Tooltip label={app.title} placement="bottom" delay={320}><div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.title}</div></Tooltip>
                           <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{app.template.name}</div>
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 import type { BadgeKind } from '../lib/format'
 import { STATUS_META, statusLabel } from '../lib/format'
+import { useFloatingPosition, useSingleFloating } from '../lib/floating'
 
 /* ---------------------------------- Button ---------------------------------- */
 
@@ -47,23 +48,43 @@ export interface TextInputProps extends React.InputHTMLAttributes<HTMLInputEleme
   error?: string | null
   hint?: string
   required?: boolean
+  prefixIcon?: React.ReactNode
 }
 
 export const TextInput = React.forwardRef<HTMLInputElement, TextInputProps>(function TextInput(
-  { label, error, hint, required, className = '', id, ...rest },
+  { label, error, hint, required, prefixIcon, className = '', id, ...rest },
   ref
 ) {
-  const inputId = id || React.useId()
+  const autoId = React.useId()
+  const inputId = id || autoId
+  const inputEl = (
+    <input
+      id={inputId}
+      ref={ref}
+      className={'input' + (error ? ' input-error' : '') + (prefixIcon ? ' input-has-prefix' : '')}
+      aria-invalid={error ? true : undefined}
+      {...rest}
+    />
+  )
   return (
-    <div className={className}>
+    <div className={'field' + (className ? ' ' + className : '')}>
       {label && (
         <label htmlFor={inputId} className="field-label">
           {label}
           {required && <span style={{ color: 'var(--danger)' }}> *</span>}
         </label>
       )}
-      <input id={inputId} ref={ref} className={'input' + (error ? ' input-error' : '')} aria-invalid={!!error} {...rest} />
-      {error ? <div className="field-error">{error}</div> : hint ? <div className="field-hint">{hint}</div> : null}
+      {prefixIcon ? (
+        <div className="input-wrap">
+          <span className="input-prefix-icon">{prefixIcon}</span>
+          {inputEl}
+        </div>
+      ) : (
+        inputEl
+      )}
+      <div className="field-meta">
+        {error ? <div className="field-error">{error}</div> : hint ? <div className="field-hint">{hint}</div> : null}
+      </div>
     </div>
   )
 })
@@ -81,15 +102,17 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(fun
 ) {
   const inputId = id || React.useId()
   return (
-    <div className={className}>
+    <div className={'field' + (className ? ' ' + className : '')}>
       {label && (
         <label htmlFor={inputId} className="field-label">
           {label}
           {required && <span style={{ color: 'var(--danger)' }}> *</span>}
         </label>
       )}
-      <textarea id={inputId} ref={ref} className={'textarea' + (error ? ' input-error' : '')} aria-invalid={!!error} {...rest} />
-      {error ? <div className="field-error">{error}</div> : hint ? <div className="field-hint">{hint}</div> : null}
+      <textarea id={inputId} ref={ref} className={'textarea' + (error ? ' input-error' : '')} aria-invalid={error ? true : undefined} {...rest} />
+      <div className="field-meta">
+        {error ? <div className="field-error">{error}</div> : hint ? <div className="field-hint">{hint}</div> : null}
+      </div>
     </div>
   )
 })
@@ -150,7 +173,7 @@ export function Switch({
           width: 36,
           height: 20,
           borderRadius: 9999,
-          background: checked ? 'var(--primary-btn-bg)' : 'var(--line-strong)',
+          background: checked ? 'var(--primary-btn-bg)' : 'var(--scrollbar-thumb)',
           position: 'relative',
           display: 'inline-block',
           transition: 'background-color 0.16s ease',
@@ -165,9 +188,9 @@ export function Switch({
             width: 16,
             height: 16,
             borderRadius: 9999,
-            background: '#ffffff',
-            transition: 'left 0.16s ease',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
+            background: checked ? 'var(--switch-thumb-on)' : '#ffffff',
+            transition: 'left 0.2s cubic-bezier(0.22, 1.3, 0.36, 1), background-color 0.16s ease',
+            boxShadow: '0 0 0 2px var(--surface), 0 1px 3px rgba(0,0,0,0.22)',
           }}
         />
       </span>
@@ -192,10 +215,15 @@ export function Select({
   placeholder = '请选择',
   disabled,
   label,
+  required,
   error,
   hint,
   id,
   style,
+  className = '',
+  prefix,
+  'aria-label': ariaLabel,
+  'data-testid': dataTestId,
 }: {
   value: string
   options: SelectOption[]
@@ -203,35 +231,101 @@ export function Select({
   placeholder?: string
   disabled?: boolean
   label?: string
+  required?: boolean
   error?: string | null
   hint?: string
   id?: string
   style?: React.CSSProperties
+  className?: string
+  prefix?: React.ReactNode
+  'aria-label'?: string
+  'data-testid'?: string
 }) {
   const [open, setOpen] = useState(false)
   const [activeIdx, setActiveIdx] = useState(0)
   const wrapRef = useRef<HTMLDivElement>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
+  const autoId = React.useId()
+  const triggerId = id || 'select-' + autoId
+  const listboxId = triggerId + '-listbox'
 
   const selected = options.filter((o) => o.value === value)[0]
+  const { menuRef, pos } = useFloatingPosition(open, btnRef, {
+    matchWidth: true,
+    gap: 6,
+    margin: 8,
+    preferred: 'bottom',
+    maxMenuHeight: 264,
+  })
+
+  const firstEnabledIdx = () => {
+    const idx = options.findIndex((o) => !o.disabled)
+    return idx >= 0 ? idx : 0
+  }
+  const initialActiveIdx = () => {
+    const sel = options.findIndex((o) => o.value === value && !o.disabled)
+    return sel >= 0 ? sel : firstEnabledIdx()
+  }
+
+  const openMenu = () => {
+    if (disabled) return
+    setActiveIdx(initialActiveIdx())
+    setOpen(true)
+  }
+
+  const closeMenu = (restoreFocus: boolean) => {
+    setOpen(false)
+    if (restoreFocus && btnRef.current) btnRef.current.focus()
+  }
+  useSingleFloating(open, () => setOpen(false))
 
   useEffect(() => {
     if (!open) return
-    const onDoc = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false)
+    const onDocMouse = (e: MouseEvent) => {
+      const t = e.target as Node
+      if (wrapRef.current && wrapRef.current.contains(t)) return
+      if (menuRef.current && menuRef.current.contains(t)) return
+      setOpen(false)
+    }
+    const onDocKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        closeMenu(true)
       }
     }
-    document.addEventListener('mousedown', onDoc)
-    return () => document.removeEventListener('mousedown', onDoc)
+    document.addEventListener('mousedown', onDocMouse)
+    document.addEventListener('keydown', onDocKey, false)
+    return () => {
+      document.removeEventListener('mousedown', onDocMouse)
+      document.removeEventListener('keydown', onDocKey, false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const handleKey = (e: React.KeyboardEvent) => {
+  useEffect(() => {
+    if (!open || !menuRef.current) return
+    const menu = menuRef.current
+    const item = document.getElementById(listboxId + '-opt-' + activeIdx)
+    if (!item) return
+    const itemTop = item.offsetTop
+    const itemBottom = itemTop + item.offsetHeight
+    if (itemTop < menu.scrollTop) menu.scrollTop = Math.max(0, itemTop - 4)
+    else if (itemBottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = itemBottom - menu.clientHeight + 4
+  }, [open, activeIdx, pos, listboxId, menuRef])
+
+  const chooseOption = (opt: SelectOption | undefined) => {
+    if (!opt || opt.disabled) return
+    onChange(opt.value)
+    closeMenu(true)
+  }
+
+  const handleKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       if (!open) {
-        setOpen(true)
+        openMenu()
         return
       }
       const dir = e.key === 'ArrowDown' ? 1 : -1
@@ -241,83 +335,110 @@ export function Select({
         if (!options[next].disabled) break
       }
       setActiveIdx(next)
-    } else if (e.key === 'Enter' && open) {
+    } else if ((e.key === 'Enter' || e.key === ' ') && open) {
       e.preventDefault()
-      const opt = options[activeIdx]
-      if (opt && !opt.disabled) {
-        onChange(opt.value)
-        setOpen(false)
-        if (btnRef.current) btnRef.current.focus()
-      }
-    } else if (e.key === 'Escape') {
-      setOpen(false)
+      chooseOption(options[activeIdx])
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      openMenu()
+    } else if (e.key === 'Escape' && open) {
+      e.preventDefault()
+      e.stopPropagation()
+      closeMenu(true)
     }
   }
 
+  const hasFieldChrome = !!(label || error || hint)
   const trigger = (
-    <div ref={wrapRef} style={{ position: 'relative', ...style }}>
+    <div className="select-control">
       <button
-        id={id}
+        id={triggerId}
         ref={btnRef}
         type="button"
         className="select-trigger"
         style={error ? { borderColor: 'var(--danger)' } : undefined}
         disabled={disabled}
+        data-testid={dataTestId}
+        aria-label={ariaLabel || (label && !selected ? label : undefined)}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={open && options[activeIdx] ? listboxId + '-opt-' + activeIdx : undefined}
         onClick={() => {
-          setActiveIdx(Math.max(0, options.findIndex((o) => o.value === value)))
-          setOpen((v) => !v)
+          if (open) closeMenu(false)
+          else openMenu()
         }}
         onKeyDown={handleKey}
       >
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: selected ? 'var(--fg)' : 'var(--fg-muted)' }}>
-          {selected ? selected.label : placeholder}
+        <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', minWidth: 0, flex: 1 }}>
+          {prefix ? <span className="select-trigger-prefix">{prefix}</span> : null}
+          <span className="select-trigger-value" style={{ color: selected ? 'var(--fg)' : 'var(--fg-muted)' }}>
+            {selected ? selected.label : placeholder}
+          </span>
         </span>
-        <Icon name="chevronDown" size={16} />
+        <span className="select-chevron">
+          <Icon name="chevronDown" size={16} />
+        </span>
       </button>
-      {open && (
-        <div className="select-menu" role="listbox" style={{ minWidth: '100%' }}>
-          {options.length === 0 && <div style={{ padding: 'var(--s-3)', fontSize: 12, color: 'var(--fg-muted)' }}>暂无可选项</div>}
-          {options.map((o, idx) => (
-            <button
-              key={o.value}
-              type="button"
-              role="option"
-              aria-selected={o.value === value}
-              data-active={o.value === value || idx === activeIdx ? 'true' : 'false'}
-              disabled={o.disabled}
-              className="select-option"
-              onMouseEnter={() => setActiveIdx(idx)}
-              onClick={() => {
-                if (o.disabled) return
-                onChange(o.value)
-                setOpen(false)
-                if (btnRef.current) btnRef.current.focus()
-              }}
-            >
-              <span>
-                {o.label}
-                {o.hint ? <span style={{ marginLeft: 'var(--s-2)', fontSize: 12, color: 'var(--fg-muted)' }}>{o.hint}</span> : null}
-              </span>
-              {o.value === value && <Icon name="check" size={16} />}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   )
 
-  if (!label && !error && !hint) return trigger
   return (
-    <div>
+    <div ref={wrapRef} className={(hasFieldChrome ? 'field ' : '') + 'select-field-root' + (className ? ' ' + className : '')} style={style}>
       {label && (
-        <label htmlFor={id} className="field-label">
+        <label htmlFor={triggerId} className="field-label">
           {label}
+          {required && <span style={{ color: 'var(--danger)' }}> *</span>}
         </label>
       )}
       {trigger}
-      {error ? <div className="field-error">{error}</div> : hint ? <div className="field-hint">{hint}</div> : null}
+      <div className="field-meta">
+        {error ? <div className="field-error">{error}</div> : hint ? <div className="field-hint">{hint}</div> : null}
+      </div>
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={listboxId}
+            className="select-menu"
+            role="listbox"
+            aria-label={label || ariaLabel || placeholder}
+            data-placement={pos ? pos.placement : 'bottom'}
+            data-floating-open="true"
+            style={{
+              top: pos ? pos.top : 0,
+              left: pos ? pos.left : 0,
+              width: pos ? pos.width : undefined,
+              maxHeight: pos ? pos.maxHeight : 264,
+              visibility: pos ? 'visible' : 'hidden',
+            }}
+          >
+            {options.length === 0 && <div style={{ padding: 'var(--s-3)', fontSize: 12, color: 'var(--fg-muted)' }}>暂无可选项</div>}
+            {options.map((o, idx) => (
+              <button
+                key={o.value}
+                id={listboxId + '-opt-' + idx}
+                type="button"
+                tabIndex={-1}
+                role="option"
+                aria-selected={o.value === value}
+                data-active={o.value === value || idx === activeIdx ? 'true' : 'false'}
+                disabled={o.disabled}
+                className="select-option"
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActiveIdx(idx)}
+                onClick={() => chooseOption(o)}
+              >
+                <span className="select-option-label">
+                  {o.label}
+                  {o.hint ? <span style={{ marginLeft: 'var(--s-2)', fontSize: 12, color: 'var(--fg-muted)' }}>{o.hint}</span> : null}
+                </span>
+                {o.value === value && <Icon name="check" size={16} />}
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
     </div>
   )
 }
@@ -360,20 +481,20 @@ export function Alert({
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
-      className={className}
+      className={'alert-banner' + (className ? ' ' + className : '')}
       style={{
         display: 'flex',
         gap: 'var(--s-3)',
         alignItems: 'flex-start',
         padding: 'var(--s-3) var(--s-4)',
-        borderRadius: 'var(--r-lg)',
+        borderRadius: 'var(--inner-surface-r, var(--r-lg))',
         background: c.bg,
         color: c.fg,
         fontSize: 13,
         lineHeight: 1.5,
       }}
     >
-      <div style={{ paddingTop: 1, flexShrink: 0 }}>
+      <div style={{ paddingTop: 1, flexShrink: 0, display: 'flex' }}>
         <Icon name={c.icon} size={16} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -385,6 +506,8 @@ export function Alert({
 }
 
 /* ---------------------------------- Modal ----------------------------------- */
+
+const openModalStack: number[] = []
 
 export function Modal({
   open,
@@ -406,21 +529,70 @@ export function Modal({
   preventClose?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
+  const modalIdRef = useRef(Math.floor(Math.random() * 1e9))
 
   useEffect(() => {
     if (!open) return
+    const modalId = modalIdRef.current
+    openModalStack.push(modalId)
     const prevOverflow = document.body.style.overflow
+    const previouslyFocused = document.activeElement as HTMLElement | null
     document.body.style.overflow = 'hidden'
+
+    const focusTimer = window.setTimeout(() => {
+      if (panelRef.current && !panelRef.current.contains(document.activeElement)) {
+        panelRef.current.focus()
+      }
+    }, 0)
+
     const onKey = (e: KeyboardEvent) => {
+      // 只让最顶层弹窗处理；有打开的 Portal 下拉/日期浮层时把 Escape 优先交给浮层。
+      if (openModalStack[openModalStack.length - 1] !== modalId) return
       if (e.key === 'Escape' && !preventClose) {
+        if (e.defaultPrevented || document.querySelector('[data-floating-open="true"]')) return
+        e.preventDefault()
         e.stopPropagation()
         onClose()
+        return
+      }
+      if (e.key === 'Tab' && !document.querySelector('[data-floating-open="true"]') && panelRef.current) {
+        const nodes = panelRef.current.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        )
+        const list: HTMLElement[] = []
+        for (let i = 0; i < nodes.length; i++) {
+          if (nodes[i].getClientRects().length > 0) list.push(nodes[i])
+        }
+        if (!list.length) {
+          e.preventDefault()
+          return
+        }
+        const first = list[0]
+        const last = list[list.length - 1]
+        const active = document.activeElement as HTMLElement | null
+        if (e.shiftKey && (active === first || !panelRef.current.contains(active))) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && (active === last || !panelRef.current.contains(active))) {
+          e.preventDefault()
+          first.focus()
+        }
       }
     }
     document.addEventListener('keydown', onKey, true)
     return () => {
+      window.clearTimeout(focusTimer)
+      const idx = openModalStack.indexOf(modalId)
+      if (idx >= 0) openModalStack.splice(idx, 1)
       document.body.style.overflow = prevOverflow
       document.removeEventListener('keydown', onKey, true)
+      if (previouslyFocused && document.contains(previouslyFocused)) {
+        try {
+          previouslyFocused.focus()
+        } catch (e) {
+          // ignore focus restore failures
+        }
+      }
     }
   }, [open, onClose, preventClose])
 
@@ -432,10 +604,10 @@ export function Modal({
         if (closeOnBackdrop && !preventClose && e.target === e.currentTarget) onClose()
       }}
     >
-      <div ref={panelRef} className="modal-panel" role="dialog" aria-modal="true" style={{ maxWidth: width }}>
+      <div ref={panelRef} tabIndex={-1} className="modal-panel" role="dialog" aria-modal="true" style={{ maxWidth: width, outline: 'none' }}>
         <div className="modal-header">
-          <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.3 }}>{title}</div>
-          <Button variant="ghost" size="sm" aria-label="关闭弹窗" onClick={onClose} disabled={preventClose} style={{ padding: '0 var(--s-2)' }}>
+          <div style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.3, minWidth: 0 }}>{title}</div>
+          <Button variant="ghost" size="sm" className="btn-icon-only" aria-label="关闭弹窗" onClick={onClose} disabled={preventClose}>
             <Icon name="x" size={16} />
           </Button>
         </div>
@@ -527,7 +699,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const push = (kind: ToastItem['kind'], message: string, detail?: string) => {
     const id = toastSeq++
     setItems((prev) => [...prev.slice(-4), { id, kind, message, detail }])
-    // §7.7: success toast auto-dismisses in 2.5s; info/warning 3.5s; error 8s (readable).
     const ttl = kind === 'success' ? 2500 : kind === 'error' ? 8000 : 3500
     setTimeout(() => remove(id), ttl)
   }
@@ -558,7 +729,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <div className="toast-stack" aria-live="polite">
           {items.map((t) => (
             <div key={t.id} className="toast-item" data-toast-kind={t.kind} style={{ borderLeftWidth: 4, borderLeftColor: t.kind === 'success' ? 'var(--success)' : t.kind === 'error' ? 'var(--danger)' : t.kind === 'warning' ? 'var(--warning)' : 'var(--primary)' }}>
-              <div style={{ flex: 1 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)' }}>
                   <Icon name={t.kind === 'success' ? 'check' : t.kind === 'error' ? 'alert' : 'info'} size={16} />
                   <span style={{ wordBreak: 'break-word' }}>{t.message}</span>
@@ -570,7 +741,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   </details>
                 )}
               </div>
-              <button type="button" onClick={() => remove(t.id)} aria-label="关闭通知" style={{ border: 'none', background: 'transparent', color: 'var(--fg-muted)', cursor: 'pointer', padding: 0 }}>
+              <button type="button" onClick={() => remove(t.id)} aria-label="关闭通知" style={{ border: 'none', background: 'transparent', color: 'var(--fg-muted)', cursor: 'pointer', padding: 0, flexShrink: 0 }}>
                 <Icon name="x" size={16} />
               </button>
             </div>
@@ -732,7 +903,7 @@ export function ProgressBar({ value, indeterminate = false }: { value?: number; 
 
 export function ForbiddenPanel({ title = '当前角色无权访问此页面', description }: { title?: string; description?: string }) {
   return (
-    <div className="card card-padded" style={{ maxWidth: 640, margin: 'var(--s-10) auto' }}>
+    <div className="card card-padded" style={{ maxWidth: 680, margin: 'var(--s-4) 0 0 0' }}>
       <EmptyState
         title={title}
         description={description || '如需访问，请联系超级管理员调整角色或加入对应工作区。'}

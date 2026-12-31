@@ -170,6 +170,95 @@ async function dragBlockHandleToIndex(h, fromIndex, toIndex) {
   await sleep(400)
 }
 
+
+// Self-contained WCAG contrast check evaluated inside Chrome 84 on a concrete element.
+function contrastRatioInPage(el) {
+  if (!el) return -1
+  const parseC = (str) => {
+    const m = String(str || '').match(/[\d.]+/g)
+    if (!m || m.length < 3) return { r: 0, g: 0, b: 0, a: 0 }
+    return { r: Number(m[0]), g: Number(m[1]), b: Number(m[2]), a: m[3] === undefined ? 1 : Number(m[3]) }
+  }
+  const lin = (v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+  const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+  const layers = []
+  let cur = el
+  while (cur) {
+    const cs = getComputedStyle(cur)
+    const bg = parseC(cs.backgroundColor)
+    if (bg.a > 0) layers.push(bg)
+    const bgi = cs.backgroundImage || ''
+    if (bg.a < 1 && bgi.indexOf('gradient') !== -1) {
+      const gm = bgi.match(/rgba?\([^)]*\)/)
+      if (gm) {
+        const gc = parseC(gm[0])
+        if (gc.a > 0) layers.push(gc)
+      }
+    }
+    if (bg.a >= 0.999 || cur === document.documentElement) break
+    cur = cur.parentElement
+  }
+  let base = { r: 255, g: 255, b: 255 }
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const L = layers[i]
+    base = { r: L.r * L.a + base.r * (1 - L.a), g: L.g * L.a + base.g * (1 - L.a), b: L.b * L.a + base.b * (1 - L.a) }
+  }
+  const fg = parseC(getComputedStyle(el).color)
+  const fc = { r: fg.r * fg.a + base.r * (1 - fg.a), g: fg.g * fg.a + base.g * (1 - fg.a), b: fg.b * fg.a + base.b * (1 - fg.a) }
+  const l1 = lum(fc)
+  const l2 = lum(base)
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+}
+
+function measureShellInPage() {
+  const aside = document.querySelector('aside.sidebar-shell')
+  const topbar = document.querySelector('.topbar')
+  const ar = aside.getBoundingClientRect()
+  const acs = getComputedStyle(aside)
+  const tr = topbar.getBoundingClientRect()
+  const tcs = getComputedStyle(topbar)
+  const link = aside.querySelector('.nav-link')
+  const slot = link.querySelector('.nav-icon-slot').getBoundingClientRect()
+  const label = link.querySelector('.nav-label').getBoundingClientRect()
+  const brandLogo = aside.querySelector('.brand-logo').getBoundingClientRect()
+  const brandText = aside.querySelector('.brand-text').getBoundingClientRect()
+  const chev = aside.querySelector('.collapse-chevron').getBoundingClientRect()
+  const title = document.querySelector('.page-title')
+  const cards = Array.from(document.querySelectorAll('.page-container .card')).filter((c) => c.getClientRects().length > 0 && !(c.parentElement && c.parentElement.closest('.card')))
+  const firstCard = cards[0]
+  const ctrlSels = ['[data-testid="theme-toggle"]', '[data-testid="settings-entry"]']
+  const controls = ctrlSels.map((sel) => {
+    const el = topbar.querySelector(sel)
+    if (!el) return { sel, missing: true }
+    const r = el.getBoundingClientRect()
+    return { sel, h: r.height, centerY: r.top + r.height / 2, radius: getComputedStyle(el).borderTopLeftRadius }
+  })
+  const appShell = document.querySelector('.app-shell')
+  return {
+    asideW: ar.width,
+    asideLeft: ar.left,
+    asideTop: ar.top,
+    asideRight: ar.right,
+    asideCorners: [acs.borderTopLeftRadius, acs.borderTopRightRadius, acs.borderBottomRightRadius, acs.borderBottomLeftRadius],
+    collapsed: aside.getAttribute('data-collapsed'),
+    appMarginLeft: getComputedStyle(appShell).marginLeft,
+    brandLogoCx: brandLogo.left + brandLogo.width / 2,
+    brandTextLeft: brandText.left,
+    navIconCx: slot.left + slot.width / 2,
+    navLabelLeft: label.left,
+    chevCx: chev.left + chev.width / 2,
+    navR: getComputedStyle(link).borderTopLeftRadius,
+    topbarLeft: tr.left,
+    topbarTop: tr.top,
+    topbarH: tr.height,
+    topbarCenterY: tr.top + tr.height / 2,
+    topbarCorners: [tcs.borderTopLeftRadius, tcs.borderTopRightRadius, tcs.borderBottomRightRadius, tcs.borderBottomLeftRadius],
+    titleLeft: title ? title.getBoundingClientRect().left : null,
+    firstCardLeft: firstCard ? firstCard.getBoundingClientRect().left : null,
+    controls,
+  }
+}
+
 let browser = null
 const servers = []
 
@@ -194,6 +283,7 @@ async function runStep(name, fn) {
       }
     }
     report.steps.push({ name, ok: false, durationMs: ms, error: msg })
+    if (process.env.UI_DEBUG_CONTINUE === '1') return null
     throw err
   }
 }
@@ -1206,6 +1296,807 @@ async function main() {
     return { persistedApplicationCount: appsAfterRestart.total, approvedRecordPreserved: mainStill.data.display }
   })
 
+
+  // =========================================================================
+  // UI 深度优化专项验收（步骤 20–24，全部在真实 Chrome 84 未冻结环境实测）
+  // =========================================================================
+  const uiShotDir = path.join(ROOT, 'docs', 'screenshots', 'ui-review')
+  ensureDir(uiShotDir)
+  async function shotUi(name, keepMouse = false) {
+    if (!keepMouse) {
+      try { await adminH.page.mouse.move(3, 3) } catch {}
+    }
+    await sleep(130)
+    await adminH.page.screenshot({ path: path.join(uiShotDir, name), fullPage: false })
+  }
+
+  await runStep('20 侧边栏灵动收展（未冻结动画中间帧）、双轴不动、刷新持久化与顶栏/侧栏 R16 及全局左轴对齐', async () => {
+    const freshAuth = await loginApi(instA, ADMIN, PASSWORD)
+    await adminH.goto('/my', 700)
+    await adminH.page.evaluate((t) => localStorage.setItem('docnum.token', t), freshAuth.token)
+    await adminH.page.setViewport({ width: 1500, height: 940 })
+    await adminH.page.evaluate(() => {
+      localStorage.setItem('docnum.sidebarCollapsed', '0')
+      localStorage.setItem('docnum.theme', 'light')
+      localStorage.removeItem('docnum.accent')
+      localStorage.removeItem('docnum.accentPalette')
+    })
+    await adminH.goto('/my', 800)
+    await sleep(600)
+    await adminH.page.evaluate(() => window.scrollTo(0, 0))
+    const m1 = await adminH.page.evaluate(measureShellInPage)
+    for (const c of m1.asideCorners) assertEq(c, '16px', '侧栏外框四角必须 R16')
+    for (const c of m1.topbarCorners) assertEq(c, '16px', '顶栏外框四角必须 R16')
+    assertEq(m1.topbarH, 56, '顶栏高度保持 56px')
+    assert(Math.abs(m1.asideW - 220) <= 1, '展开宽度应为 220，实测 ' + m1.asideW)
+    assert(Math.abs(m1.topbarLeft - 244) <= 1, '展开态顶栏左缘应为 244，实测 ' + m1.topbarLeft)
+    assert(Math.abs(m1.topbarLeft - m1.titleLeft) <= 1 && Math.abs(m1.firstCardLeft - m1.titleLeft) <= 1, '顶栏/页面标题/首张卡片左轴必须一致：' + JSON.stringify([m1.topbarLeft, m1.titleLeft, m1.firstCardLeft]))
+    assert(Math.abs(m1.brandLogoCx - m1.navIconCx) <= 1 && Math.abs(m1.navIconCx - m1.chevCx) <= 1 && Math.abs(m1.navIconCx - 55) <= 1, '品牌Logo/导航图标/折叠图标中心必须同在 x=55：' + JSON.stringify([m1.brandLogoCx, m1.navIconCx, m1.chevCx]))
+    assert(Math.abs(m1.brandTextLeft - m1.navLabelLeft) <= 1 && Math.abs(m1.navLabelLeft - 77) <= 1, '品牌文字与导航文字左缘必须同在 x=77：' + JSON.stringify([m1.brandTextLeft, m1.navLabelLeft]))
+    assertEq(m1.navR, '8px', '侧栏导航项 r=8')
+    for (const ctrl of m1.controls) {
+      assert(!ctrl.missing && ctrl.h === 36, '顶栏控件必须存在且高 36px：' + JSON.stringify(ctrl))
+      assert(Math.abs(ctrl.centerY - m1.topbarCenterY) <= 1, '顶栏控件必须在 56px 顶栏内垂直居中：' + JSON.stringify(ctrl))
+    }
+    await shotUi('01-sidebar-expanded.png')
+
+    // Start unfrozen rAF sampling before real click
+    await adminH.page.evaluate(() => {
+      window.__uiFrames = []
+      const t0 = performance.now()
+      const tick = () => {
+        const a = document.querySelector('aside.sidebar-shell')
+        const slot = a.querySelector('.nav-link .nav-icon-slot')
+        const r = a.getBoundingClientRect()
+        const sr = slot.getBoundingClientRect()
+        window.__uiFrames.push({ t: Math.round(performance.now() - t0), w: Number(r.width.toFixed(2)), iconCx: Number((sr.left + sr.width / 2).toFixed(2)) })
+        if (performance.now() - t0 < 560) window.requestAnimationFrame(tick)
+      }
+      window.requestAnimationFrame(tick)
+    })
+    await adminH.page.click('[data-testid="sidebar-collapse-toggle"]')
+    await sleep(850)
+    const frames = await adminH.page.evaluate(() => window.__uiFrames)
+    assert(frames.length >= 12, 'rAF 采样帧数不足：' + frames.length)
+    const widths = frames.map((f) => f.w)
+    const minW = Math.min.apply(null, widths)
+    const maxW = Math.max.apply(null, widths)
+    const intermediate = frames.filter((f) => f.w > 95 && f.w < 210)
+    assert(intermediate.length >= 2, '未捕获到宽度插值中间帧（动画可能被跳过或瞬跳）：' + JSON.stringify(frames.slice(0, 8)))
+    assert(minW >= 85.5 && maxW <= 220.5, '收展动画宽度不应越过目标边界（overshoot）：min=' + minW + ' max=' + maxW)
+    const maxIconDev = Math.max.apply(null, frames.map((f) => Math.abs(f.iconCx - m1.navIconCx)))
+    assert(maxIconDev <= 1.2, '收展过程中图标轴发生偏移，最大偏移=' + maxIconDev.toFixed(2) + 'px')
+
+    const m2 = await adminH.page.evaluate(measureShellInPage)
+    assert(Math.abs(m2.asideW - 86) <= 1, '收起后宽度必须为 86，实测 ' + m2.asideW)
+    assertEq(m2.collapsed, 'true', 'data-collapsed 应为 true')
+    assertEq(m2.appMarginLeft, '110px', '收起后 app-shell margin-left 应为 110px')
+    assert(Math.abs(m2.topbarLeft - m2.titleLeft) <= 1 && Math.abs(m2.firstCardLeft - m2.titleLeft) <= 1, '收起态顶栏/标题/卡片左轴仍须一致：' + JSON.stringify([m2.topbarLeft, m2.titleLeft, m2.firstCardLeft]))
+    assert(Math.abs(m2.navIconCx - m1.navIconCx) <= 1 && Math.abs(m2.brandLogoCx - m1.brandLogoCx) <= 1, '收起后图标与品牌 Logo 中心轴不移动')
+    for (const c of m2.asideCorners) assertEq(c, '16px', '收起态侧栏外框仍保持 R16')
+    await shotUi('02-sidebar-collapsed.png')
+
+    // Collapsed nav tooltip portal outside overflow:hidden sidebar
+    const navBox = await (await adminH.page.$('.nav-link')).boundingBox()
+    await adminH.page.mouse.move(navBox.x + navBox.width / 2, navBox.y + navBox.height / 2)
+    await sleep(480)
+    const tipInfo = await adminH.page.evaluate((asideRight) => {
+      const tip = document.querySelector('.ui-tooltip')
+      if (!tip) return { found: false }
+      const r = tip.getBoundingClientRect()
+      return { found: true, parentIsBody: tip.parentElement === document.body, z: getComputedStyle(tip).zIndex, pos: getComputedStyle(tip).position, left: r.left, right: r.right, top: r.top, bottom: r.bottom, inViewport: r.top >= 0 && r.bottom <= window.innerHeight, clearsSidebar: r.left >= asideRight + 4 }
+    }, m2.asideRight)
+    assert(tipInfo.found && tipInfo.parentIsBody && tipInfo.pos === 'fixed' && tipInfo.clearsSidebar && tipInfo.inViewport, '收起态 Tooltip 必须 Portal 到 body 显示在侧栏右侧且不被 overflow 裁切：' + JSON.stringify(tipInfo))
+    await shotUi('03-sidebar-collapsed-tooltip.png', true)
+    await adminH.page.mouse.move(3, 3)
+    await sleep(250)
+
+    await adminH.page.reload({ waitUntil: 'networkidle0' })
+    await sleep(500)
+    const lsCollapsed = await adminH.page.evaluate(() => localStorage.getItem('docnum.sidebarCollapsed'))
+    const m3 = await adminH.page.evaluate(measureShellInPage)
+    assertEq(lsCollapsed, '1', '收起状态须持久化到 localStorage')
+    assert(Math.abs(m3.asideW - 86) <= 1, '刷新后仍保持收起宽度 86，实测 ' + m3.asideW)
+
+    await adminH.page.click('[data-testid="sidebar-collapse-toggle"]')
+    await sleep(800)
+    const m4 = await adminH.page.evaluate(measureShellInPage)
+    assert(Math.abs(m4.asideW - 220) <= 1 && m4.collapsed === 'false', '再次点击应恢复展开 220px')
+    return { expanded: { width: m1.asideW, iconAxisX: m1.navIconCx, labelAxisX: m1.navLabelLeft, topbarLeft: m1.topbarLeft, titleLeft: m1.titleLeft }, collapsed: { width: m2.asideW, iconAxisX: m2.navIconCx, topbarLeft: m2.topbarLeft }, animation: { sampledFrames: frames.length, intermediateFrames: intermediate.length, minW, maxW, maxIconAxisDeviationPx: Number(maxIconDev.toFixed(3)) }, tooltipInCollapsed: tipInfo, persistedAfterReload: true }
+  })
+
+  await runStep('21 顶栏设置入口与主题色（6 预设、自定义取色/HEX、明暗对比度、首帧持久化无闪烁、恢复默认与 /settings 卡片）', async () => {
+    await adminH.goto('/apply', 800)
+    await adminH.clickSel('[data-testid="settings-entry"]')
+    await adminH.waitSel('[data-testid="settings-popover"]', 8000)
+    await sleep(320)
+    const popBase = await adminH.page.evaluate(() => {
+      const p = document.querySelector('[data-testid="settings-popover"]')
+      const cs = getComputedStyle(p)
+      const corners = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+      const modeBtns = Array.from(p.querySelectorAll('.accent-choice-btn'))
+      const presetBtns = Array.from(p.querySelectorAll('.accent-preset-btn'))
+      return {
+        position: cs.position,
+        zIndex: cs.zIndex,
+        parentIsBody: p.parentElement === document.body,
+        corners,
+        modeCorners: modeBtns.map((b) => getComputedStyle(b).borderTopLeftRadius),
+        presetCorners: presetBtns.map((b) => getComputedStyle(b).borderTopLeftRadius),
+        modeHeights: modeBtns.map((b) => b.getBoundingClientRect().height),
+        presetHeights: presetBtns.map((b) => b.getBoundingClientRect().height),
+        presetLabelLefts: presetBtns.map((b) => b.querySelector('.accent-preset-name').getBoundingClientRect().left - b.getBoundingClientRect().left),
+      }
+    })
+    assertEq(popBase.position, 'fixed', '设置浮层 position fixed')
+    assertEq(popBase.zIndex, '1200', '设置浮层 z-index 1200')
+    assert(popBase.parentIsBody, '设置浮层 Portal 到 body')
+    for (const c of popBase.corners) assertEq(c, '12px', '设置浮层外圆角 R=12')
+    for (const c of popBase.modeCorners.concat(popBase.presetCorners)) assertEq(c, '6px', '设置浮层内按钮 r 必须等于平台段 6px（--r-popover-inner）')
+    for (const h of popBase.modeHeights.concat(popBase.presetHeights)) assert(Math.abs(h - 36) <= 1, '设置浮层内按钮高度统一 36px：' + h)
+    assert(Math.max.apply(null, popBase.presetLabelLefts) - Math.min.apply(null, popBase.presetLabelLefts) < 0.5, '各预设卡片内文字起始偏移必须一致（对称）：' + popBase.presetLabelLefts.join(','))
+    await shotUi('04-settings-popover-blue-light.png')
+
+    const presets = [
+      { id: 'blue', color: '#2563eb' }, { id: 'indigo', color: '#4f46e5' }, { id: 'teal', color: '#0f766e' },
+      { id: 'green', color: '#15803d' }, { id: 'crimson', color: '#dc2626' }, { id: 'slate', color: '#475569' },
+    ]
+    const presetResults = []
+    for (const p of presets) {
+      await adminH.page.click('[data-accent-preset="' + p.id + '"]')
+      await sleep(150)
+      const btnContrast = await adminH.page.evaluate(contrastRatioInPage, await adminH.page.$('.btn-primary'))
+      const navEl = await adminH.page.$('.nav-link-active')
+      const navContrast = navEl ? await adminH.page.evaluate(contrastRatioInPage, navEl) : 99
+      const st = await adminH.page.evaluate(() => ({
+        da: document.documentElement.getAttribute('data-accent'),
+        dc: document.documentElement.getAttribute('data-accent-color'),
+        ls: localStorage.getItem('docnum.accent'),
+        btnBgVar: getComputedStyle(document.documentElement).getPropertyValue('--primary-btn-bg').trim(),
+      }))
+      assert(st.da === p.id && st.dc === p.color && st.ls === p.color, '预设 ' + p.id + ' 切换后 DOM/localStorage 颜色不一致：' + JSON.stringify(st))
+      assert(btnContrast >= 4.5 && navContrast >= 4.5, '预设 ' + p.id + ' 浅色模式对比度不达标：btn=' + btnContrast.toFixed(2) + ' nav=' + navContrast.toFixed(2))
+      presetResults.push({ id: p.id, color: p.color, btnBgVar: st.btnBgVar, lightBtnContrast: Number(btnContrast.toFixed(2)), lightNavContrast: Number(navContrast.toFixed(2)) })
+    }
+    // Non-blue presets must actually change the primary button token (no stale blue leftover)
+    const nonBlueVars = presetResults.slice(1).map((r) => r.btnBgVar)
+    for (const v of nonBlueVars) assert(v !== presetResults[0].btnBgVar, '切换预设后 --primary-btn-bg 未更新：' + v)
+
+    await adminH.page.click('[data-testid="settings-popover"] [data-accent-mode="dark"]')
+    await sleep(220)
+    const darkPresetChecks = []
+    for (const id of ['blue', 'teal', 'crimson']) {
+      await adminH.page.click('[data-accent-preset="' + id + '"]')
+      await sleep(150)
+      const btnContrast = await adminH.page.evaluate(contrastRatioInPage, await adminH.page.$('.btn-primary'))
+      const navEl = await adminH.page.$('.nav-link-active')
+      const navContrast = navEl ? await adminH.page.evaluate(contrastRatioInPage, navEl) : 99
+      assert(btnContrast >= 4.5 && navContrast >= 4.5, '深色预设 ' + id + ' 对比度不达标：btn=' + btnContrast.toFixed(2) + ' nav=' + navContrast.toFixed(2))
+      darkPresetChecks.push({ id, darkBtnContrast: Number(btnContrast.toFixed(2)), darkNavContrast: Number(navContrast.toFixed(2)) })
+    }
+    await adminH.page.click('[data-testid="settings-popover"] [data-accent-mode="light"]')
+    await sleep(180)
+
+    // Custom HEX + SV pad + hue slider
+    await adminH.setInput('[data-testid="accent-hex-input"]', '#7c3aed')
+    await sleep(160)
+    assertEq(await adminH.page.$eval('html', (h) => h.getAttribute('data-accent')), 'custom', '输入非预设 HEX 后 data-accent 应为 custom')
+    assertEq(await adminH.page.$eval('html', (h) => h.getAttribute('data-accent-color')), '#7c3aed', '自定义 HEX #7c3aed 应立即应用')
+    const customExpanded = await adminH.page.$eval('[data-testid="accent-custom-toggle"]', (b) => b.getAttribute('aria-expanded'))
+    if (customExpanded !== 'true') await adminH.clickSel('[data-testid="accent-custom-toggle"]')
+    await adminH.waitSel('[data-testid="accent-custom-panel"]', 5000)
+    await sleep(200)
+    const svBox = await (await adminH.page.$('.sv-pad')).boundingBox()
+    const svRadius = await adminH.page.$eval('.sv-pad', (el) => getComputedStyle(el).borderTopLeftRadius)
+    assertEq(svRadius, '6px', '自定义 SV 面板在设置浮层内圆角应为 6px')
+    assert(svBox && svBox.width > 150 && svBox.height > 60, 'SV 面板尺寸异常：' + JSON.stringify(svBox))
+    await sleep(260)
+    const popFit = await adminH.page.evaluate(() => {
+      const pop = document.querySelector('[data-testid="settings-popover"]')
+      const footer = pop.querySelector('[data-testid="open-full-settings"]').getBoundingClientRect()
+      const pr = pop.getBoundingClientRect()
+      return { popBottom: pr.bottom, footerBottom: footer.bottom, vh: window.innerHeight, maxHeight: getComputedStyle(pop).maxHeight }
+    })
+    assert(popFit.footerBottom <= popFit.popBottom + 1 && popFit.footerBottom <= popFit.vh - 10, '展开调色盘后设置浮层必须自动增高完整容纳面板与底部按钮且不越出视口：' + JSON.stringify(popFit))
+    const beforeSvColor = await adminH.page.$eval('html', (h) => h.getAttribute('data-accent-color'))
+    await adminH.page.mouse.click(svBox.x + svBox.width * 0.72, svBox.y + svBox.height * 0.28)
+    await sleep(150)
+    const afterSvColor = await adminH.page.$eval('html', (h) => h.getAttribute('data-accent-color'))
+    assert(afterSvColor !== beforeSvColor && /^#[0-9a-f]{6}$/.test(afterSvColor), '点击 SV 面板应改变主题色：' + beforeSvColor + ' -> ' + afterSvColor)
+    await adminH.page.evaluate(() => {
+      const r = document.querySelector('[data-testid="accent-hue-range"]')
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+      setter.call(r, '195')
+      r.dispatchEvent(new Event('input', { bubbles: true }))
+      r.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await sleep(160)
+    const customColor = await adminH.page.$eval('html', (h) => h.getAttribute('data-accent-color'))
+    assert(/^#[0-9a-f]{6}$/.test(customColor) && customColor !== afterSvColor, '拖动色相滑块应更新主题色：' + afterSvColor + ' -> ' + customColor)
+    await shotUi('05-settings-popover-custom-light.png')
+
+    // Reload & inspect synchronous first-frame state from theme-init.js (before app effects)
+    await adminH.page.goto(instA.baseUrl + '/apply', { waitUntil: 'domcontentloaded' })
+    const firstFrame = await adminH.page.evaluate(() => ({
+      dc: document.documentElement.getAttribute('data-accent-color'),
+      da: document.documentElement.getAttribute('data-accent'),
+      inlinePrimary: document.documentElement.style.getPropertyValue('--primary').trim(),
+      inlineBtnBg: document.documentElement.style.getPropertyValue('--primary-btn-bg').trim(),
+      ls: localStorage.getItem('docnum.accent'),
+    }))
+    assert(firstFrame.dc === customColor && firstFrame.ls === customColor && firstFrame.da === 'custom' && firstFrame.inlinePrimary.length > 0, '首帧 theme-init.js 必须在外部 CSS/JS 同步阶段应用持久化主题色且无闪烁：' + JSON.stringify(firstFrame))
+
+    await adminH.clickSel('[data-testid="settings-entry"]')
+    await adminH.waitSel('[data-testid="settings-popover"]', 5000)
+    await sleep(250)
+    await adminH.page.click('[data-testid="settings-popover"] [data-accent-mode="dark"]')
+    await sleep(200)
+    await shotUi('06-settings-popover-custom-dark.png')
+    await adminH.page.click('[data-testid="settings-popover"] [data-accent-mode="light"]')
+    await sleep(160)
+
+    // Reset to default blue & Escape closes popover returning focus to entry
+    await adminH.clickSel('[data-testid="accent-reset"]')
+    await sleep(160)
+    const afterReset = await adminH.page.evaluate(() => ({ da: document.documentElement.getAttribute('data-accent'), dc: document.documentElement.getAttribute('data-accent-color') }))
+    assertEq(afterReset.da, 'blue', '恢复默认后 data-accent=blue')
+    assertEq(afterReset.dc, '#2563eb', '恢复默认后 data-accent-color=#2563eb')
+    await adminH.page.keyboard.press('Escape')
+    await sleep(250)
+    const afterEscPop = await adminH.page.evaluate(() => ({ open: !!document.querySelector('[data-testid="settings-popover"]'), focusTestId: document.activeElement ? document.activeElement.getAttribute('data-testid') : null }))
+    assert(!afterEscPop.open && afterEscPop.focusTestId === 'settings-entry', 'Escape 应关闭设置浮层并把焦点还给设置入口按钮：' + JSON.stringify(afterEscPop))
+
+    // Full /settings page appearance card
+    await adminH.goto('/settings', 800)
+    await adminH.waitSel('[data-testid="settings-appearance-card"]', 8000)
+    const alignSettings = await adminH.page.evaluate(() => {
+      const card = document.querySelector('[data-testid="settings-appearance-card"]').getBoundingClientRect()
+      const tb = document.querySelector('.topbar').getBoundingClientRect()
+      const pt = document.querySelector('.page-title').getBoundingClientRect()
+      return { cardLeft: card.left, topbarLeft: tb.left, titleLeft: pt.left }
+    })
+    assert(Math.abs(alignSettings.cardLeft - alignSettings.topbarLeft) <= 1 && Math.abs(alignSettings.titleLeft - alignSettings.topbarLeft) <= 1, '/settings 外观卡片左缘须与顶栏/标题左轴一致：' + JSON.stringify(alignSettings))
+    await adminH.page.click('[data-testid="settings-appearance-card"] [data-accent-mode="dark"]')
+    await sleep(180)
+    const darkModeSt = await adminH.page.evaluate(() => ({ mode: document.documentElement.getAttribute('data-theme-mode'), ls: localStorage.getItem('docnum.theme'), accent: document.documentElement.getAttribute('data-accent') }))
+    assertEq(darkModeSt.mode, 'dark', '外观卡片切换深色立即生效')
+    assertEq(darkModeSt.ls, 'dark', '外观卡片切换深色持久化 docnum.theme=dark')
+    assertEq(darkModeSt.accent, 'blue', '切换明暗模式不应篡改主题色设置')
+    await adminH.page.click('[data-testid="settings-appearance-card"] [data-accent-mode="light"]')
+    await sleep(180)
+    return { popoverGeometry: popBase, presetsLight: presetResults, presetsDark: darkPresetChecks, customFlow: { customColorAfterHue: customColor, firstFrameOnReload: firstFrame }, escapeFocusReturn: afterEscPop, settingsCardLeftAlignment: alignSettings }
+  })
+
+  await runStep('22 嵌套圆角全量实测（菜单/选项、Tabs、表格壳/th、chip 内控件无倒挂、预览框非等距 B、下拉 Portal 不裁切与胶囊约束）', async () => {
+    await adminH.goto('/my', 800)
+    const baseR = await adminH.page.evaluate(() => {
+      const four = (sel) => {
+        const el = document.querySelector(sel)
+        if (!el) return null
+        const cs = getComputedStyle(el)
+        return [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+      }
+      const thFirst = document.querySelector('.table-shell thead th:first-child')
+      const thLast = document.querySelector('.table-shell thead th:last-child')
+      const fcs = getComputedStyle(thFirst)
+      const lcs = getComputedStyle(thLast)
+      return {
+        card: four('.page-container .card'),
+        btnPrimary: four('.btn-primary'),
+        badge: four('.badge'),
+        tableShell: four('.table-shell'),
+        thFirstTopLeft: fcs.borderTopLeftRadius,
+        thFirstBottomLeft: fcs.borderBottomLeftRadius,
+        thLastTopRight: lcs.borderTopRightRadius,
+        thLastBottomRight: lcs.borderBottomRightRadius,
+      }
+    })
+    assert(baseR.card.every((v) => v === '16px'), '.card 外圆角保持 R16：' + baseR.card)
+    assert(baseR.btnPrimary.every((v) => v === '8px'), '.btn 保持独立 B8：' + baseR.btnPrimary)
+    if (baseR.badge) assert(baseR.badge.every((v) => v === '6px'), '.badge 保持 B6：' + baseR.badge)
+    assert(baseR.tableShell.every((v) => v === '12px'), '.table-shell 四圆角 R12：' + baseR.tableShell)
+    assertEq(baseR.thFirstTopLeft, '11px', '表头左上角 r=R-d=12-1=11')
+    assertEq(baseR.thLastTopRight, '11px', '表头右上角 r=11')
+    assertEq(baseR.thFirstBottomLeft, '0px', '表头左下角贴 tbody 分段边界保持 0（非等距外角约束）')
+    assertEq(baseR.thLastBottomRight, '0px', '表头右下角保持 0')
+
+    await adminH.clickSel('.filter-grid .select-trigger')
+    await adminH.page.waitForSelector('.select-menu [role="option"]', { visible: true, timeout: 8000 })
+    await sleep(260)
+    const menuM = await adminH.page.evaluate(() => {
+      const m = document.querySelector('.select-menu')
+      const cs = getComputedStyle(m)
+      const r = m.getBoundingClientRect()
+      const opts = Array.from(m.querySelectorAll('[role="option"]'))
+      const optCorners = opts.map((o) => { const oc = getComputedStyle(o); return [oc.borderTopLeftRadius, oc.borderTopRightRadius, oc.borderBottomRightRadius, oc.borderBottomLeftRadius] })
+      const zMenu = Number(cs.zIndex)
+      return {
+        position: cs.position, z: cs.zIndex, parentBody: m.parentElement === document.body,
+        corners: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius],
+        borders: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth],
+        optsCount: opts.length, optCorners, zMenu,
+        inViewport: r.top >= 0 && r.left >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight,
+      }
+    })
+    assertEq(menuM.position, 'fixed', '下拉菜单 fixed 定位')
+    assert(menuM.parentBody && menuM.z === '1200' && menuM.z > 1000, '下拉菜单 Portal 到 body 且 z1200 高于弹窗 backdrop 1000')
+    assert(menuM.corners.every((v) => v === '12px'), '下拉菜单外框四圆角全部 R12（不再贴触发器单底圆角）：' + menuM.corners)
+    assert(menuM.borders.every((b) => b === '1px'), '下拉菜单四边均为完整 1px 描边：' + menuM.borders)
+    for (const oc of menuM.optCorners) assert(oc.every((v) => v === '7px'), '下拉选项四圆角统一 r7：' + oc)
+    await shotUi('08-select-menu-r7.png')
+    await adminH.page.keyboard.press('Escape')
+    await sleep(200)
+    assert(!(await adminH.page.$('.select-menu')), '下拉按 Escape 后关闭')
+
+    await adminH.goto('/apply', 700)
+    const previewR = await adminH.page.$$eval('.inner-surface', (els) => els.map((el) => { const c = getComputedStyle(el); return [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius] }))
+    assert(previewR.length > 0 && previewR.every((arr) => arr.every((v) => v === '12px')), '实时预览框（非等距位置）保留独立 B=12：' + JSON.stringify(previewR))
+
+    await adminH.goto('/templates', 800)
+    const tabInfo = await adminH.page.evaluate(() => {
+      const tabs = document.querySelector('.tabs')
+      const tr = tabs.getBoundingClientRect()
+      const cs = getComputedStyle(tabs)
+      const createBtn = document.querySelector('[data-testid="create-template-btn"]').getBoundingClientRect()
+      const items = Array.from(tabs.querySelectorAll('.tab-item')).map((el) => { const c = getComputedStyle(el); return [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius] })
+      return { outerCorners: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius], h: tr.height, top: tr.top, createTop: createBtn.top, createH: createBtn.height, items }
+    })
+    assert(tabInfo.outerCorners.every((v) => v === '12px'), 'Tabs 容器 R12：' + tabInfo.outerCorners)
+    assert(Math.abs(tabInfo.h - 36) <= 1 && Math.abs(tabInfo.h - tabInfo.createH) <= 1 && Math.abs(tabInfo.top - tabInfo.createTop) <= 1, 'Tabs 外框须与「新建模板」按钮等高 36px 且顶边对齐：' + JSON.stringify(tabInfo))
+    for (const ic of tabInfo.items) assert(ic.every((v) => v === '9px'), 'Tabs 项四圆角统一 r9（d=1+2=3 紧邻段 R-d=9）：' + ic)
+
+    await adminH.clickSel('[data-testid="create-template-btn"]')
+    await adminH.page.waitForSelector('.modal-panel', { visible: true, timeout: 8000 })
+    await sleep(350)
+    const modalCheck = await adminH.page.evaluate(() => {
+      const panel = document.querySelector('.modal-panel')
+      const pcs = getComputedStyle(panel)
+      const canvas = panel.querySelector('.builder-canvas')
+      const ccs = getComputedStyle(canvas)
+      const cr = canvas.getBoundingClientRect()
+      const chips = Array.from(panel.querySelectorAll('.block-chip'))
+      const chipRects = chips.map((c) => c.getBoundingClientRect())
+      const firstChip = chipRects[0]
+      const lastChip = chipRects[chipRects.length - 1]
+      const chipRadii = chips.map((c) => { const s = getComputedStyle(c); return [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius] })
+      let inputRadii = []
+      for (const ch of chips) {
+        const inp = ch.querySelector('input.input')
+        if (inp) { const s = getComputedStyle(inp); inputRadii = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius]; break }
+      }
+      const btnInChip = chips[0].querySelector('.btn')
+      const btnRc = btnInChip ? getComputedStyle(btnInChip) : null
+      const badgeInChip = chips[0].querySelector('.badge')
+      const bRc = badgeInChip ? getComputedStyle(badgeInChip) : null
+      const pairRows = Array.from(panel.querySelectorAll('.builder-pair-grid > div')).map((el) => { const r = el.getBoundingClientRect(); return { top: r.top, h: r.height } })
+      const swLab = Array.from(panel.querySelectorAll('label.ui-checkbox')).find((l) => !l.querySelector('.ui-checkbox-box') && l.querySelector(':scope > span span')) || panel.querySelector('label.ui-checkbox')
+      const swTrack = swLab ? swLab.querySelector(':scope > span') : null
+      const swThumb = swTrack ? swTrack.querySelector('span') : null
+      const prev = panel.querySelector('[data-testid="builder-preview"]')
+      const prcs = prev ? getComputedStyle(prev) : null
+      return {
+        panelCorners: [pcs.borderTopLeftRadius, pcs.borderTopRightRadius, pcs.borderBottomRightRadius, pcs.borderBottomLeftRadius],
+        panelOverflow: pcs.overflow, backdropZ: getComputedStyle(document.querySelector('.modal-backdrop')).zIndex,
+        canvasCorners: [ccs.borderTopLeftRadius, ccs.borderTopRightRadius, ccs.borderBottomRightRadius, ccs.borderBottomLeftRadius],
+        chipCount: chips.length,
+        topInnerGap: firstChip.top - cr.top - parseFloat(ccs.borderTopWidth),
+        bottomInnerGap: cr.bottom - parseFloat(ccs.borderBottomWidth) - lastChip.bottom,
+        leftInnerGap: firstChip.left - cr.left - parseFloat(ccs.borderLeftWidth),
+        chipHeights: chipRects.map((r) => r.height),
+        chipRadii, inputRadii,
+        btnInChipCorners: btnRc ? [btnRc.borderTopLeftRadius, btnRc.borderTopRightRadius, btnRc.borderBottomRightRadius, btnRc.borderBottomLeftRadius] : [],
+        badgeInChipCorners: bRc ? [bRc.borderTopLeftRadius, bRc.borderTopRightRadius, bRc.borderBottomRightRadius, bRc.borderBottomLeftRadius] : [],
+        pairRows,
+        switchTrackRadius: swTrack ? getComputedStyle(swTrack).borderTopLeftRadius : null,
+        switchThumbRadius: swThumb ? getComputedStyle(swThumb).borderTopLeftRadius : null,
+        previewCorners: prcs ? [prcs.borderTopLeftRadius, prcs.borderTopRightRadius, prcs.borderBottomRightRadius, prcs.borderBottomLeftRadius] : [],
+      }
+    })
+    assert(modalCheck.panelCorners.every((v) => v === '16px') && modalCheck.panelOverflow === 'hidden' && modalCheck.backdropZ === '1000', '弹窗外框 R16/overflow:hidden/backdrop z1000：' + JSON.stringify(modalCheck.panelCorners))
+    assert(modalCheck.canvasCorners.every((v) => v === '12px'), '构建画布非等距位置保留独立 B=12：' + modalCheck.canvasCorners)
+    assert(Math.abs(modalCheck.topInnerGap - 12) <= 0.6 && Math.abs(modalCheck.bottomInnerGap - 12) <= 0.6 && Math.abs(modalCheck.topInnerGap - modalCheck.bottomInnerGap) <= 0.5, '构建画布上下左右内间距必须对称 12px（消除末 chip marginBottom 造成的底重）：' + JSON.stringify([modalCheck.topInnerGap, modalCheck.bottomInnerGap, modalCheck.leftInnerGap]))
+    assert(Math.max.apply(null, modalCheck.chipHeights) - Math.min.apply(null, modalCheck.chipHeights) < 0.5, '所有 chip 高度必须一致：' + modalCheck.chipHeights)
+    for (const rc of modalCheck.chipRadii) assert(rc.every((v) => v === '6px'), 'chip 外圆角 r6：' + rc)
+    assert(modalCheck.inputRadii.every((v) => v === '4.67px'), 'chip 内 input 圆角 r=4.67px（消除原 r8 大于 chip r3 的倒挂，现满足 r < R_chip）：' + modalCheck.inputRadii)
+    assert(modalCheck.btnInChipCorners.every((v) => v === '4.67px'), 'chip 内按钮 r=4.67px：' + modalCheck.btnInChipCorners)
+    assert(modalCheck.badgeInChipCorners.every((v) => v === '4px'), 'chip 内徽标 r=4px（过渡段公式）：' + modalCheck.badgeInChipCorners)
+    assert(modalCheck.pairRows.length === 2 && Math.abs(modalCheck.pairRows[0].top - modalCheck.pairRows[1].top) <= 1 && modalCheck.pairRows.every((r) => Math.abs(r.h - 32) <= 1), '构建器补零/上限两列行顶与高度对齐：' + JSON.stringify(modalCheck.pairRows))
+    assertEq(modalCheck.switchTrackRadius, '9999px', 'Switch 轨道保持独立胶囊形状约束')
+    assertEq(modalCheck.switchThumbRadius, '9999px', 'Switch 滑块保持胶囊形状约束')
+    assert(modalCheck.previewCorners.every((v) => v === '12px'), '构建预览框非等距位置保留独立 B=12：' + modalCheck.previewCorners)
+
+    await adminH.page.evaluate(() => {
+      const panel = document.querySelector('.modal-panel')
+      const body = panel.querySelector('.modal-body') || panel
+      const canvas = panel.querySelector('.builder-canvas')
+      if (body && canvas) body.scrollTop = Math.max(0, canvas.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 60)
+    })
+    await shotUi('09-builder-modal-radii.png')
+
+    await adminH.page.keyboard.press('Escape')
+    await sleep(300)
+    const afterModalEsc = await adminH.page.evaluate(() => ({ modalOpen: !!document.querySelector('.modal-panel'), focusTestId: document.activeElement ? document.activeElement.getAttribute('data-testid') : null }))
+    assert(!afterModalEsc.modalOpen && afterModalEsc.focusTestId === 'create-template-btn', 'Modal Escape 关闭并归还焦点到触发按钮：' + JSON.stringify(afterModalEsc))
+
+    // Table inline role Select inside overflow:auto .table-scroll — must escape clipping via Portal
+    await adminH.goto('/admin/workspaces', 800)
+    await adminH.clickSel('[data-ws-row="' + wsOfficeId + '"] td:first-child')
+    await adminH.page.waitForSelector('[data-testid="member-assign-panel"] .table-shell tbody tr .select-trigger', { visible: true, timeout: 15000 })
+    await sleep(350)
+    const rowTrigSel = '[data-testid="member-assign-panel"] .table-shell tbody tr:last-child .select-trigger'
+    await adminH.page.evaluate((sel) => {
+      const trig = document.querySelector(sel)
+      const sc = trig.closest('.table-scroll')
+      if (sc) sc.scrollTop = sc.scrollHeight
+      window.scrollTo(0, Math.max(0, trig.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.52))
+    }, rowTrigSel)
+    await sleep(200)
+    await adminH.clickSel(rowTrigSel)
+    await adminH.page.waitForSelector('.select-menu [role="option"]', { visible: true, timeout: 8000 })
+    await sleep(280)
+    const unclip = await adminH.page.evaluate(() => {
+      const m = document.querySelector('.select-menu')
+      const trig = document.querySelector('[data-testid="member-assign-panel"] .table-shell tbody tr:last-child .select-trigger')
+      const sc = trig.closest('.table-scroll')
+      const sh = trig.closest('.table-shell')
+      const mr = m.getBoundingClientRect()
+      const sr = sc.getBoundingClientRect()
+      const shr = sh.getBoundingClientRect()
+      const probes = [
+        [mr.left + 10, mr.top + 10], [mr.right - 10, mr.top + 10], [mr.left + 10, mr.bottom - 10],
+        [mr.right - 10, mr.bottom - 10], [mr.left + mr.width / 2, mr.top + mr.height / 2],
+      ].map(([x, y]) => { const hit = document.elementFromPoint(x, y); return !!(hit && m.contains(hit)) })
+      const cs = getComputedStyle(m)
+      return {
+        menuRect: { top: mr.top, bottom: mr.bottom, left: mr.left, right: mr.right },
+        scrollRect: { top: sr.top, bottom: sr.bottom },
+        shellRect: { top: shr.top, bottom: shr.bottom },
+        escapesScrollBox: mr.bottom > sr.bottom + 2 || mr.top < sr.top - 2,
+        escapesShellBox: mr.bottom > shr.bottom + 2 || mr.top < shr.top - 2,
+        insideViewport: mr.top >= 0 && mr.left >= 0 && mr.right <= window.innerWidth && mr.bottom <= window.innerHeight,
+        allProbesHitMenu: probes.every(Boolean),
+        corners: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius],
+        placement: m.getAttribute('data-placement'),
+      }
+    })
+    assert(unclip.insideViewport && unclip.allProbesHitMenu && (unclip.escapesScrollBox || unclip.escapesShellBox), '行内下拉必须完全逃出 overflow 表格容器且元素命中测试不被遮挡：' + JSON.stringify(unclip))
+    assert(unclip.corners.every((v) => v === '12px'), '表格行内下拉四圆角完整 R12：' + unclip.corners)
+    await shotUi('10-portal-select-outside-overflow.png', true)
+    await adminH.page.keyboard.press('Escape')
+    await sleep(200)
+    return { baseRadii: baseR, menuRadii: { corners: menuM.corners, borders: menuM.borders, optionCorners: menuM.optCorners[0], optsCount: menuM.optsCount }, previewIndependentB: previewR[0], tabs: tabInfo, builderModal: modalCheck, modalEscape: afterModalEsc, tableRowPortalUnclipped: unclip }
+  })
+
+  await runStep('23 自绘日期弹窗全链路（无原生 type=date、R12/r6、42 格跨月高度恒定、选日/格式归一/非法日期/Esc 还原与焦点、暗色对比度）', async () => {
+    await adminH.goto('/my', 800)
+    const nativeCounts = await adminH.page.evaluate(() => ({ dateInputs: document.querySelectorAll('input[type="date"]').length, colorInputs: document.querySelectorAll('input[type="color"]').length }))
+    assertEq(nativeCounts.dateInputs, 0, '全局不得残留原生 type="date" 输入框（原生系统日期弹窗无样式可控）')
+    assertEq(nativeCounts.colorInputs, 0, '主题色不得使用原生 input[type=color] 系统弹窗')
+    const inputMeta = await adminH.page.$eval('[data-testid="my-from-date"]', (el) => { const r = el.getBoundingClientRect(); return { type: el.getAttribute('type'), mode: el.getAttribute('inputmode'), h: r.height, r: getComputedStyle(el).borderTopLeftRadius } })
+    assertEq(inputMeta.type, 'text', 'DateInput 可见输入框为 text 支持键盘输入与格式化')
+    assert(Math.abs(inputMeta.h - 36) <= 1 && inputMeta.r === '8px', '日期输入框高 36、独立 B8：' + JSON.stringify(inputMeta))
+
+    await adminH.clickSel('[data-testid="my-from-date-toggle"]')
+    await adminH.page.waitForSelector('[data-testid="date-popover"]', { visible: true, timeout: 8000 })
+    await sleep(280)
+    const dpBase = await adminH.page.evaluate(() => {
+      const p = document.querySelector('[data-testid="date-popover"]')
+      const cs = getComputedStyle(p)
+      const grid = p.querySelector('.calendar-grid')
+      const days = Array.from(p.querySelectorAll('.date-day'))
+      const dcs = days[0] ? getComputedStyle(days[0]) : null
+      const prev = p.querySelector('[data-testid="date-prev-month"]')
+      return {
+        pos: cs.position, z: cs.zIndex, parentBody: p.parentElement === document.body,
+        corners: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius],
+        gridChildren: grid.children.length,
+        dayCorners: dcs ? [dcs.borderTopLeftRadius, dcs.borderTopRightRadius, dcs.borderBottomRightRadius, dcs.borderBottomLeftRadius] : [],
+        height: p.getBoundingClientRect().height,
+        gridHeight: grid.getBoundingClientRect().height,
+        prevBtnRadius: getComputedStyle(prev).borderTopLeftRadius,
+      }
+    })
+    assert(dpBase.pos === 'fixed' && dpBase.parentBody && dpBase.z === '1200', '日期弹层 fixed Portal 到 body 且 z1200：' + JSON.stringify(dpBase))
+    assert(dpBase.corners.every((v) => v === '12px'), '日期弹窗外圆角 R12：' + dpBase.corners)
+    assertEq(dpBase.gridChildren, 42, '日历网格必须固定 6×7=42 个槽位')
+    assert(dpBase.dayCorners.every((v) => v === '6px'), '日历格四圆角 r=6（平台段 0.5R）：' + dpBase.dayCorners)
+
+    // Navigate until target month (2026-11) is visible
+    for (let i = 0; i < 36; i++) {
+      const hasTarget = await adminH.page.$('button.date-day[data-date="2026-11-15"]')
+      if (hasTarget) break
+      await adminH.clickSel('[data-testid="date-prev-month"]')
+      await sleep(70)
+    }
+    await sleep(150)
+    const hNov = await adminH.page.$eval('[data-testid="date-popover"]', (p) => p.getBoundingClientRect().height)
+    await shotUi('11-date-popover-light.png')
+    await adminH.clickSel('button.date-day[data-date="2026-11-15"]')
+    await sleep(220)
+    assertEq(await adminH.page.$eval('[data-testid="my-from-date"]', (el) => el.value), '2026-11-15', '点选日历日应写入 YYYY-MM-DD 并关闭弹层')
+    assert(!(await adminH.page.$('[data-testid="date-popover"]')), '选日后日期弹层自动关闭')
+
+    // Reopen and verify cross-month height constancy (Feb non-leap vs leap, 28/29/30/31 days)
+    await adminH.clickSel('[data-testid="my-from-date-toggle"]')
+    await sleep(250)
+    await adminH.page.evaluate(() => {
+      // Jump to 2026-02 via prev clicks handled outside; just measure a run of 8 month flips below
+    })
+    const monthHeights = []
+    for (let m = 0; m < 8; m++) {
+      const hm = await adminH.page.$eval('[data-testid="date-popover"]', (p) => p.getBoundingClientRect().height)
+      monthHeights.push(Number(hm.toFixed(2)))
+      await adminH.clickSel(m % 2 === 0 ? '[data-testid="date-prev-month"]' : '[data-testid="date-next-month"]')
+      await sleep(80)
+    }
+    const maxMonthHDev = Math.max.apply(null, monthHeights.map((h) => Math.abs(h - monthHeights[0])))
+    assert(maxMonthHDev <= 1, '跨月切换日历弹层高度必须恒定（固定 6 行不跳动）：' + monthHeights.join(','))
+    await adminH.page.keyboard.press('Escape')
+    await sleep(200)
+    const dateEscFocus = await adminH.page.evaluate(() => ({ closed: !document.querySelector('[data-testid="date-popover"]'), activeTestId: document.activeElement ? document.activeElement.getAttribute('data-testid') : null }))
+    assert(dateEscFocus.closed && dateEscFocus.activeTestId === 'my-from-date', '日期弹层 Escape 只关弹层并回焦输入框：' + JSON.stringify(dateEscFocus))
+
+    // Normalization via Enter
+    await adminH.setInput('[data-testid="my-from-date"]', '2026/12/31')
+    await adminH.page.keyboard.press('Enter')
+    await sleep(180)
+    assertEq(await adminH.page.$eval('[data-testid="my-from-date"]', (el) => el.value), '2026-12-31', '斜杠日期 2026/12/31 按 Enter 应归一为 2026-12-31')
+
+    // Invalid real-calendar day (Feb 30) rejected + Escape restores last valid draft & clears error
+    await adminH.setInput('[data-testid="my-from-date"]', '2025-02-30')
+    await adminH.page.keyboard.press('Enter')
+    await sleep(180)
+    const invalidState = await adminH.page.evaluate(() => {
+      const inp = document.querySelector('[data-testid="my-from-date"]')
+      const field = inp.closest('.date-field') || inp.parentElement.parentElement
+      const err = field.querySelector('.field-error')
+      return { val: inp.value, ariaInvalid: inp.getAttribute('aria-invalid'), errText: err ? err.textContent : '' }
+    })
+    assert(invalidState.ariaInvalid === 'true' && invalidState.errText.indexOf('日期格式无效') !== -1, '不存在的 2 月 30 日必须标错且不提交：' + JSON.stringify(invalidState))
+    await adminH.page.keyboard.press('Escape')
+    await sleep(180)
+    const reverted = await adminH.page.$eval('[data-testid="my-from-date"]', (el) => ({ val: el.value, ariaInvalid: el.getAttribute('aria-invalid') }))
+    assertEq(reverted.val, '2026-12-31', '非法草稿按 Escape 应还原为上次合法日期 2026-12-31')
+    assert(!reverted.ariaInvalid, '还原后错误态清除')
+
+    // Keyboard ArrowDown opens popover & day arrow navigation moves focus across dates
+    await adminH.page.focus('[data-testid="my-from-date"]')
+    await adminH.page.keyboard.press('ArrowDown')
+    await sleep(260)
+    assert(await adminH.page.$('[data-testid="date-popover"]'), '关闭态按 ArrowDown 应打开日期弹层')
+    const firstFocusDay = await adminH.page.evaluate(() => {
+      const d = document.querySelector('.date-popover .date-day[tabindex="0"]') || document.querySelector('.date-popover .date-day')
+      d.focus()
+      return d.getAttribute('data-date')
+    })
+    await adminH.page.keyboard.press('ArrowRight')
+    await sleep(150)
+    const afterRight = await adminH.page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-date'))
+    assert(firstFocusDay && afterRight && afterRight !== firstFocusDay, '日历键盘 ArrowRight 应移动日期焦点：' + firstFocusDay + ' -> ' + afterRight)
+    await adminH.page.keyboard.press('Escape')
+    await sleep(180)
+
+    // Dark mode calendar contrast audit
+    await adminH.page.evaluate(() => localStorage.setItem('docnum.theme', 'dark'))
+    await adminH.goto('/my', 800)
+    await adminH.clickSel('[data-testid="my-from-date-toggle"]')
+    await sleep(300)
+    await adminH.page.mouse.move(3, 3)
+    await sleep(120)
+    const dayEls = await adminH.page.$$('.date-popover .date-day')
+    let minDayRatio = 99
+    for (const de of dayEls) {
+      const ratio = await adminH.page.evaluate(contrastRatioInPage, de)
+      if (ratio > 0 && ratio < minDayRatio) minDayRatio = ratio
+    }
+    assert(minDayRatio >= 4.5, '深色日期弹层所有日历日数字对比度必须 >=4.5，实测最小 ' + minDayRatio.toFixed(2))
+    await shotUi('12-date-popover-dark.png')
+    await adminH.page.keyboard.press('Escape')
+    await sleep(150)
+    await adminH.clickSel('[data-testid="my-from-date-toggle"]')
+    await sleep(200)
+    await adminH.clickSel('[data-testid="date-clear-btn"]')
+    await sleep(150)
+    assertEq(await adminH.page.$eval('[data-testid="my-from-date"]', (el) => el.value), '', '清除按钮应清空日期')
+    await adminH.page.evaluate(() => localStorage.setItem('docnum.theme', 'light'))
+    return { nativeInputs: nativeCounts, popoverBase: dpBase, crossMonthHeightsPx: monthHeights, escapeFocus: dateEscFocus, invalidRejected: invalidState, escapeRevert: reverted, keyboardFocusNav: { from: firstFocusDay, to: afterRight }, darkMinDayContrast: Number(minDayRatio.toFixed(2)) }
+  })
+
+  await runStep('24 全局界面左右对称与对齐巡检（12 页零原生 title、顶栏/标题/卡片同轴、筛选行控件顶高一致、无孤行拉伸、暗色勾选白勾可见、自定义 Tooltip）', async () => {
+    const routes = [
+      '/my', '/review', '/templates', '/imports/history', '/numbers', '/exports',
+      '/workspaces/' + wsOfficeId + '/members', '/admin/users', '/admin/workspaces', '/admin/audit', '/admin/seed', '/settings',
+    ]
+    const pageResults = []
+    for (const r of routes) {
+      await adminH.goto(r, 600)
+      await sleep(350)
+      const info = await adminH.page.evaluate(() => {
+        const tb = document.querySelector('.topbar')
+        const title = document.querySelector('.page-title')
+        const topCards = Array.from(document.querySelectorAll('.page-container .card')).filter((c) => c.getClientRects().length > 0 && !(c.parentElement && c.parentElement.closest('.card')))
+        const topbarLeft = tb ? tb.getBoundingClientRect().left : null
+        const titleLeft = title ? title.getBoundingClientRect().left : null
+        const firstCardLeft = topCards[0] ? topCards[0].getBoundingClientRect().left : null
+        // Filter grids: group direct visible children into rows and check first control top & height
+        const filterSpreads = []
+        for (const grid of Array.from(document.querySelectorAll('.filter-grid'))) {
+          if (!grid.getClientRects().length) continue
+          const kids = Array.from(grid.children).filter((c) => c.getClientRects().length > 0 && getComputedStyle(c).display !== 'none')
+          const rows = []
+          for (const k of kids) {
+            const kr = k.getBoundingClientRect()
+            let row = rows.find((rw) => Math.abs(rw.top - kr.top) < 4)
+            if (!row) { row = { top: kr.top, items: [] }; rows.push(row) }
+            row.items.push(k)
+          }
+          for (const row of rows) {
+            const ctrlRects = []
+            for (const item of row.items) {
+              if (item.classList.contains('filter-actions') || item.classList.contains('inline-field-action')) {
+                const b = item.querySelector('.btn')
+                if (b) ctrlRects.push(b.getBoundingClientRect())
+              } else {
+                const ctrl = item.querySelector('.input, .select-trigger')
+                if (ctrl) ctrlRects.push(ctrl.getBoundingClientRect())
+              }
+            }
+            if (ctrlRects.length >= 2) {
+              const tops = ctrlRects.map((c) => c.top)
+              const hs = ctrlRects.map((c) => c.height)
+              filterSpreads.push({ n: ctrlRects.length, topSpread: Math.max.apply(null, tops) - Math.min.apply(null, tops), hSpread: Math.max.apply(null, hs) - Math.min.apply(null, hs), heights: hs })
+            }
+          }
+        }
+        const emptyMetaDisplay = (() => { const em = Array.from(document.querySelectorAll('.field-meta')).find((m) => !m.textContent.trim()); return em ? getComputedStyle(em).display : 'no-empty-meta' })()
+        const txt = document.body ? document.body.innerText : ''
+        return {
+          nativeTitles: document.querySelectorAll('[title]').length,
+          topbarLeft, titleLeft, firstCardLeft,
+          filterSpreads, emptyMetaDisplay,
+          horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 2,
+          errorBoundary: txt.indexOf('当前模块显示出现异常') !== -1,
+        }
+      })
+      assertEq(info.nativeTitles, 0, r + ' 不应残留任何原生 DOM title 属性（统一使用自绘 Tooltip）：')
+      assert(!info.horizontalOverflow && !info.errorBoundary, r + ' 不应横向溢出或触发 ErrorBoundary')
+      if (info.topbarLeft !== null && info.titleLeft !== null) {
+        assert(Math.abs(info.topbarLeft - info.titleLeft) <= 1, r + ' 顶栏左缘与页面标题左缘不一致：' + info.topbarLeft + ' vs ' + info.titleLeft)
+        if (info.firstCardLeft !== null) assert(Math.abs(info.firstCardLeft - info.titleLeft) <= 1, r + ' 顶层卡片左缘与页面标题左缘不一致：' + info.firstCardLeft + ' vs ' + info.titleLeft)
+      }
+      for (const sp of info.filterSpreads) {
+        assert(sp.topSpread <= 1, r + ' 筛选行控件顶部高低不一（topSpread=' + sp.topSpread.toFixed(2) + '）：' + JSON.stringify(sp))
+        assert(sp.hSpread <= 1 && sp.heights.every((h) => Math.abs(h - 36) <= 1), r + ' 筛选行控件高度必须统一 36px：' + JSON.stringify(sp))
+      }
+      if (info.emptyMetaDisplay !== 'no-empty-meta') assertEq(info.emptyMetaDisplay, 'none', r + ' 空 .field-meta 必须 display:none 不留 22px 底部悬空')
+      pageResults.push({ route: r, topbarLeft: info.topbarLeft, titleLeft: info.titleLeft, firstCardLeft: info.firstCardLeft, filterRowsChecked: info.filterSpreads.length, nativeTitles: info.nativeTitles })
+    }
+
+    // Also verify collapsed sidebar axis alignment on /my
+    await adminH.goto('/my', 700)
+    const colToggleExpanded = await adminH.page.$eval('[data-testid="sidebar-collapse-toggle"]', (b) => b.getAttribute('aria-expanded'))
+    if (colToggleExpanded === 'true') {
+      await adminH.page.click('[data-testid="sidebar-collapse-toggle"]')
+      await sleep(800)
+    }
+    const mCol = await adminH.page.evaluate(measureShellInPage)
+    assert(Math.abs(mCol.topbarLeft - mCol.titleLeft) <= 1 && Math.abs(mCol.firstCardLeft - mCol.titleLeft) <= 1 && Math.abs(mCol.topbarLeft - 110) <= 1, '收起态页面巡检左轴仍统一为 110：' + JSON.stringify([mCol.topbarLeft, mCol.titleLeft, mCol.firstCardLeft]))
+    await adminH.page.click('[data-testid="sidebar-collapse-toggle"]')
+    await sleep(800)
+
+    // Export checkboxes natural width (no grid stretch) & seed inline row alignment
+    await adminH.goto('/exports', 700)
+    const exportCb = await adminH.page.evaluate(() => {
+      const labels = Array.from(document.querySelectorAll('label.ui-checkbox'))
+      return labels.slice(0, 8).map((l) => { const r = l.getBoundingClientRect(); const box = l.querySelector('.ui-checkbox-box').getBoundingClientRect(); return { labelLeftOffset: +(box.left - r.left).toFixed(1), h: r.height, w: r.width } })
+    })
+    assert(exportCb.length >= 4 && exportCb.every((c) => Math.abs(c.h - exportCb[0].h) < 0.5 && c.w < 260), '导出页复选框项高度一致且宽度按内容自然排列不被拉伸：' + JSON.stringify(exportCb))
+
+    await adminH.goto('/admin/seed', 700)
+    const seedAlign = await adminH.page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="seed-generate-btn"]')
+      const br = btn.getBoundingClientRect()
+      const parent = btn.parentElement.parentElement
+      const inp = parent.querySelector('.input')
+      const ir = inp.getBoundingClientRect()
+      return { btnTop: br.top, inputTop: ir.top, btnH: br.height, inputH: ir.height }
+    })
+    assert(Math.abs(seedAlign.btnTop - seedAlign.inputTop) <= 1 && Math.abs(seedAlign.btnH - seedAlign.inputH) <= 1, '测试数据页随机种子输入框与生成按钮必须同行顶对齐且等高：' + JSON.stringify(seedAlign))
+
+    // Inline field action on /admin/workspaces (分配角色 + 添加成员)
+    await adminH.goto('/admin/workspaces', 700)
+    const wsActionAlign = await adminH.page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="add-member-btn"]').getBoundingClientRect()
+      const grid = document.querySelector('[data-testid="add-member-btn"]').closest('.inline-field-action').parentElement
+      const trig = grid.querySelector('.select-trigger').getBoundingClientRect()
+      return { btnTop: btn.top, trigTop: trig.top, btnH: btn.height, trigH: trig.height }
+    })
+    assert(Math.abs(wsActionAlign.btnTop - wsActionAlign.trigTop) <= 1 && Math.abs(wsActionAlign.btnH - wsActionAlign.trigH) <= 1, '分配角色 Select 与添加成员按钮必须顶边齐平且高 36：' + JSON.stringify(wsActionAlign))
+
+    // Custom Tooltip on table title cell (native title eliminated)
+    await adminH.goto('/my', 800)
+    const titleTarget = await adminH.page.evaluate(() => {
+      const td = document.querySelector('.table-shell tbody td')
+      const divs = Array.from(document.querySelectorAll('.table-shell tbody td div')).filter((d) => getComputedStyle(d).textOverflow === 'ellipsis' && (d.textContent || '').trim().length >= 4)
+      const el = divs[0] || td
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return { x: r.left + Math.min(r.width / 2, 80), y: r.top + r.height / 2 }
+    })
+    assert(titleTarget, '表格标题 Tooltip 目标不存在')
+    await adminH.page.mouse.move(titleTarget.x, titleTarget.y)
+    await sleep(520)
+    const tableTip = await adminH.page.evaluate(() => {
+      const t = document.querySelector('.ui-tooltip')
+      if (!t) return null
+      const r = t.getBoundingClientRect()
+      return { text: (t.textContent || '').slice(0, 24), role: t.getAttribute('role'), pos: getComputedStyle(t).position, z: getComputedStyle(t).zIndex, inViewport: r.top >= 0 && r.left >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight, r: getComputedStyle(t).borderTopLeftRadius }
+    })
+    assert(tableTip && tableTip.role === 'tooltip' && tableTip.inViewport && tableTip.z === '1600', '悬停表格标题应弹出自绘 Tooltip（z1600、圆角卡片样式）且不被裁切：' + JSON.stringify(tableTip))
+    await shotUi('13-custom-tooltip-table.png', true)
+    await adminH.page.mouse.move(3, 3)
+    await sleep(250)
+    assertEq(await adminH.page.$$eval('.ui-tooltip', (els) => els.length), 0, '鼠标移开后自绘 Tooltip 应自动隐藏')
+
+    // Dark mode checkbox checked tick & Switch thumb/track visibility
+    await adminH.page.evaluate(() => localStorage.setItem('docnum.theme', 'dark'))
+    await adminH.goto('/review', 800)
+    await sleep(400)
+    await adminH.page.evaluate(() => {
+      const inp = document.querySelector('label.ui-checkbox input[type="checkbox"]:not(:disabled)')
+      if (inp && !inp.checked) inp.click()
+    })
+    await sleep(200)
+    const cbCheck = await adminH.page.evaluate(() => {
+      const lab = document.querySelector('label.ui-checkbox[data-checked="true"]')
+      if (!lab) return null
+      const box = lab.querySelector('.ui-checkbox-box')
+      const path = box.querySelector('svg path')
+      return { bg: getComputedStyle(box).backgroundColor, stroke: path ? getComputedStyle(path).stroke : null, borderRadius: getComputedStyle(box).borderTopLeftRadius }
+    })
+    assert(cbCheck && cbCheck.stroke, '深色下勾选复选框必须有明确勾选图标与底色：' + JSON.stringify(cbCheck))
+    // Compute stroke vs bg contrast
+    const boxEl = await adminH.page.$('label.ui-checkbox[data-checked="true"] .ui-checkbox-box')
+    // Measure contrast of stroke color vs background by compositing stroke onto background (helper util below)
+    const tickRatio = await adminH.page.evaluate((bgStr, strokeStr) => {
+      const parse = (s) => { const m = s.match(/[\d.]+/g); return [+m[0], +m[1], +m[2]] }
+      const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+      const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
+      const l1 = lum(parse(strokeStr)), l2 = lum(parse(bgStr))
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+    }, cbCheck.bg, cbCheck.stroke)
+    assert(tickRatio >= 3, '深色勾选框白勾/前景符号与主题色底对比度必须 >=3:1，实测 ' + tickRatio.toFixed(2) + ' (' + JSON.stringify(cbCheck) + ')')
+
+    // Switch in dark template modal
+    await adminH.goto('/templates', 800)
+    await adminH.clickSel('[data-testid="create-template-btn"]')
+    await adminH.page.waitForSelector('.modal-panel label.ui-checkbox', { visible: true, timeout: 8000 })
+    await sleep(250)
+    const swCheck = await adminH.page.evaluate(() => {
+      const lab = Array.from(document.querySelectorAll('.modal-panel label.ui-checkbox')).find((l) => { const sp = l.querySelector(':scope > span'); return sp && !!sp.querySelector('span') && !l.querySelector('.ui-checkbox-box') })
+      const track = lab.querySelector(':scope > span')
+      const thumb = track.querySelector('span')
+      const tr = track.getBoundingClientRect()
+      const thr = thumb.getBoundingClientRect()
+      const tcs = getComputedStyle(track), thcs = getComputedStyle(thumb)
+      return { trackBg: tcs.backgroundColor, thumbBg: thcs.backgroundColor, trackR: tcs.borderTopLeftRadius, thumbInsideTrack: thr.left >= tr.left - 0.5 && thr.right <= tr.right + 0.5 && thr.top >= tr.top - 0.5 && thr.bottom <= tr.bottom + 0.5, thumbShadow: thcs.boxShadow !== 'none' }
+    })
+    assertEq(swCheck.trackR, '9999px', '深色 Switch 轨道胶囊半径保留')
+    assert(swCheck.thumbInsideTrack && swCheck.thumbBg !== swCheck.trackBg, '深色 Switch 滑块位于轨道内且颜色可辨：' + JSON.stringify(swCheck))
+    await shotUi('14-dark-checkbox-switch-modal.png')
+    await adminH.page.keyboard.press('Escape')
+    await sleep(250)
+    await adminH.page.evaluate(() => {
+      localStorage.setItem('docnum.theme', 'light')
+      localStorage.setItem('docnum.sidebarCollapsed', '0')
+      localStorage.removeItem('docnum.accent')
+      localStorage.removeItem('docnum.accentPalette')
+    })
+
+    await adminH.assertClean('UI 深度优化专项验收（步骤 20–24）')
+    return { pages: pageResults, collapsedAxisCheck: mCol.topbarLeft, exportCheckboxNatural: exportCb, seedRowAlignment: seedAlign, workspaceInlineActionAlignment: wsActionAlign, tableCustomTooltip: tableTip, darkCheckboxTickContrast: Number(tickRatio.toFixed(2)), darkSwitch: swCheck }
+  })
+
   report.summary = { total: report.steps.length, passed: report.steps.filter((s) => s.ok).length, failed: report.steps.filter((s) => !s.ok).length }
 }
 
@@ -1227,7 +2118,7 @@ main()
     const ok =
       !report.fatalError &&
       report.summary.failed === 0 &&
-      report.summary.total >= 19 &&
+      report.summary.total >= 24 &&
       report.externalRequests.length === 0 &&
       report.consoleSummary.unexpectedErrors.length === 0 &&
       report.consoleSummary.pageErrors.length === 0

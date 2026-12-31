@@ -180,7 +180,7 @@ function HistoryImportInner() {
             action={<Link to="/templates"><Button variant="primary" size="sm">前往模板管理</Button></Link>}
           />
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 360px) 1fr auto', gap: 'var(--s-4)', alignItems: 'end' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 340px) minmax(0, 1fr) auto', gap: 'var(--s-4)', alignItems: 'start' }}>
             <Select
               label="目标模板（仅启用中）"
               value={templateId}
@@ -193,12 +193,17 @@ function HistoryImportInner() {
               options={activeTemplates.map((t) => ({ value: String(t.id), label: t.name, hint: t.sample }))}
               hint={selectedTpl ? '格式样例：' + selectedTpl.sample : undefined}
             />
-            <Alert tone="info">
-              模板固定 7 列：序号、完整文号、发文标题、申请人名称、申请人账号、申请时间、批准时间。示例行（单元格带批注标识）会自动跳过并单独计数；完整文号必须与格式规则严格一致。
-            </Alert>
-            <Button variant="secondary" onClick={handleDownloadTemplate} disabled={!templateId} data-testid="download-history-template">
-              <Icon name="download" size={16} /> 下载导入模板
-            </Button>
+            <div>
+              <div className="field-label" style={{ visibility: 'hidden' }} aria-hidden="true">说明占位</div>
+              <Alert tone="info">
+                模板固定 7 列：序号、完整文号、发文标题、申请人名称、申请人账号、申请时间、批准时间。示例行（单元格带批注标识）会自动跳过并单独计数；完整文号必须与格式规则严格一致。
+              </Alert>
+            </div>
+            <div className="inline-field-action">
+              <Button variant="secondary" onClick={handleDownloadTemplate} disabled={!templateId} data-testid="download-history-template">
+                <Icon name="download" size={16} /> 下载导入模板
+              </Button>
+            </div>
           </div>
         )}
       </div>
@@ -261,13 +266,13 @@ function HistoryImportInner() {
 
       {/* Step 3 preview report + commit */}
       {preview && (
-        <div className="card" style={{ padding: 'var(--s-4)', marginBottom: 'var(--s-4)' }} data-testid="history-preview-card">
+        <div className="card card-pad-4" style={{ marginBottom: 'var(--s-4)' }} data-testid="history-preview-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-3)', marginBottom: 'var(--s-4)' }}>
             <h2 className="section-title" style={{ margin: 0 }}>第 3 步 · 核对预校验报告并确认导入</h2>
             <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>目标模板：{preview.templateName} · 有效期至 {formatDateTime(preview.expiresAt)}</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 'var(--s-3)', marginBottom: 'var(--s-4)' }}>
+          <div className="stat-tile-grid" style={{ marginBottom: 'var(--s-4)' }}>
             {[
               { label: '总数据行', val: preview.totalRows, cls: 'var(--fg)' },
               { label: '校验通过', val: preview.passCount, cls: 'var(--success)' },
@@ -276,7 +281,7 @@ function HistoryImportInner() {
               { label: '跳过示例行', val: preview.skippedExamples, cls: 'var(--fg-muted)' },
               { label: '预计断档占位', val: preview.estimatedPlaceholderCount, cls: 'var(--primary)' },
             ].map((it, idx) => (
-              <div key={idx} style={{ background: 'var(--table-bg)', border: '1px solid var(--line)', borderRadius: 'var(--r-lg)', padding: 'var(--s-3)' }}>
+              <div key={idx} className="inner-surface" style={{ padding: 'var(--s-3)' }}>
                 <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{it.label}</div>
                 <div className="text-mono-num" style={{ fontSize: 24, fontWeight: 700, color: it.cls }}>{it.val}</div>
               </div>
@@ -353,9 +358,9 @@ function HistoryImportInner() {
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--s-2)', fontSize: 12, color: 'var(--fg-muted)' }}>
             <span>显示第 {(safeReportPage - 1) * pageSize + (pageRows.length ? 1 : 0)}–{(safeReportPage - 1) * pageSize + pageRows.length} 条，共 {filteredRows.length} 条</span>
-            <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)' }}>
               <Button size="sm" variant="secondary" disabled={safeReportPage <= 1} onClick={() => setReportPage(safeReportPage - 1)}>上一页</Button>
-              <span style={{ padding: 'var(--s-1) var(--s-2)' }}>{safeReportPage} / {maxPage}</span>
+              <span className="text-mono-num" style={{ height: 32, display: 'inline-flex', alignItems: 'center', padding: '0 var(--s-2)' }}>{safeReportPage} / {maxPage}</span>
               <Button size="sm" variant="secondary" disabled={safeReportPage >= maxPage} onClick={() => setReportPage(safeReportPage + 1)}>下一页</Button>
             </div>
           </div>
@@ -384,7 +389,7 @@ function HistoryImportInner() {
                 {commitResult ? '本次预校验已提交（防重复导入已锁定）' : '确认导入（可导入 ' + preview.validCount + ' 行）'}
               </Button>
               {commitResult && (
-                <Button variant="secondary" size="sm" onClick={() => { setPreview(null); setFile(null); setCommitResult(null); setErrBanner('') }}>
+                <Button variant="secondary" onClick={() => { setPreview(null); setFile(null); setCommitResult(null); setErrBanner('') }}>
                   开始下一批导入
                 </Button>
               )}

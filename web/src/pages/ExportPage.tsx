@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { Alert, Button, Checkbox, ProgressBar, Select, TextInput, useToast } from '../components/ui'
 import { GuardWorkspaceAdmin, NoWorkspaceGuard } from '../components/Layout'
 import { Icon } from '../components/icons'
+import { DateInput } from '../components/DateInput'
 
 export default function ExportPage() {
   return (
@@ -76,7 +77,7 @@ function ExportInner() {
   ]
 
   return (
-    <div style={{ maxWidth: 980, margin: '0 auto' }}>
+    <div>
       <div className="page-header">
         <div>
           <h1 className="page-title">记录导出</h1>
@@ -91,7 +92,7 @@ function ExportInner() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-5)' }}>
           <div>
             <div className="field-label">文号模板（可多选，不勾为全部）</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s-4)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 'var(--s-4)', rowGap: 'var(--s-2)', minHeight: 24 }}>
               {(tplQuery.data?.items || []).map((t) => (
                 <Checkbox key={t.id} checked={selectedTpls.indexOf(t.id) !== -1} onChange={() => setSelectedTpls(toggleArr(selectedTpls, t.id))} label={t.name} />
               ))}
@@ -100,16 +101,16 @@ function ExportInner() {
 
           <div>
             <div className="field-label">文号状态（可多选，不勾为全部）</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s-4)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 'var(--s-4)', rowGap: 'var(--s-2)', minHeight: 24 }}>
               {statusChoices.map((s) => (
                 <Checkbox key={s.v} checked={statuses.indexOf(s.v) !== -1} onChange={() => setStatuses(toggleStrArr(statuses, s.v))} label={s.l} />
               ))}
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 'var(--s-4)' }}>
-            <TextInput label="申请开始日期" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-            <TextInput label="申请结束日期" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <div className="filter-grid filter-grid-5">
+            <DateInput label="申请开始日期" data-testid="export-from-date" value={from} onChange={(v) => setFrom(v)} />
+            <DateInput label="申请结束日期" data-testid="export-to-date" value={to} onChange={(v) => setTo(v)} />
             <TextInput label="申请人（姓名/账号）" value={applicantKw} onChange={(e) => setApplicantKw(e.target.value)} placeholder="模糊匹配" />
             <TextInput label="标题/文号关键字" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="模糊匹配" />
             <Select

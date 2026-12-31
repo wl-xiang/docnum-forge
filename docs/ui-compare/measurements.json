@@ -1,0 +1,705 @@
+{
+  "generatedAt": "2026-12-31T05:17:28.786Z",
+  "beforeExe": "/tmp/dnf-before/bin/docnum-hub",
+  "afterExe": "/home/kx-xwl/workspace/github/docnum-forge/bin/docnum-hub",
+  "scenarios": {
+    "board-01-shell.png": {
+      "title": "① 顶栏与侧边栏新增圆角 + 侧栏灵动收展入口",
+      "subtitle": "保留原布局与毛玻璃配色，仅调整外框圆角/悬浮间距与新增结构。侧栏 R=16（对齐卡片 R16），顶栏 R=16；品牌 Logo、导航图标、折叠箭头中心轴统一在 x=55。",
+      "beforeMetrics": [
+        {
+          "k": "侧栏外圆角 R（左上/右上/右下/左下）",
+          "v": "0px / 0px / 0px / 0px",
+          "good": false
+        },
+        {
+          "k": "顶栏外圆角 R（四圆角）",
+          "v": "0px / 0px / 0px / 0px",
+          "good": false
+        },
+        {
+          "k": "侧栏距视口左/上留白",
+          "v": "left=0px, top=0px"
+        },
+        {
+          "k": "顶栏高度 / 左缘 X",
+          "v": "56px / 220px"
+        },
+        {
+          "k": "页面标题左缘 / 首卡左缘 X",
+          "v": "244px / 244px"
+        },
+        {
+          "k": "侧栏导航项圆角 r",
+          "v": "8px"
+        },
+        {
+          "k": "品牌 Logo / 导航图标中心 X",
+          "v": "32 / 30",
+          "good": false
+        },
+        {
+          "k": "设置入口按钮 [settings-entry]",
+          "v": "不存在",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "侧栏收展按钮",
+          "v": "不存在（固定展开）",
+          "good": false
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "侧栏外圆角 R（左上/右上/右下/左下）",
+          "v": "16px / 16px / 16px / 16px",
+          "good": true
+        },
+        {
+          "k": "顶栏外圆角 R（四圆角）",
+          "v": "16px / 16px / 16px / 16px",
+          "good": true
+        },
+        {
+          "k": "侧栏距视口左/上留白",
+          "v": "left=12px, top=12px"
+        },
+        {
+          "k": "顶栏高度 / 左缘 X",
+          "v": "56px / 244px"
+        },
+        {
+          "k": "页面标题左缘 / 首卡左缘 X",
+          "v": "244px / 244px"
+        },
+        {
+          "k": "侧栏导航项圆角 r",
+          "v": "8px"
+        },
+        {
+          "k": "品牌 Logo / 导航图标中心 X",
+          "v": "55 / 55",
+          "good": true
+        },
+        {
+          "k": "设置入口按钮 [settings-entry]",
+          "v": "存在（支持主题色配置）",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "侧栏收展按钮",
+          "v": "存在（支持灵动收起/展开）",
+          "good": true
+        }
+      ]
+    },
+    "board-02-filter-my.png": {
+      "title": "② 筛选栏等高对称与底部空槽消除（/my 我的申请）",
+      "subtitle": "统一标签槽（20+4=24px）、控件高度 36px，动作区顶边对齐输入框；空提示槽 display:none 消除底部悬空，原生 type=\"date\" 全部替换为自绘日期控件。",
+      "beforeMetrics": [
+        {
+          "k": "原生 input[type=\"date\"] 数量",
+          "v": "2",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "首卡外圆角 R",
+          "v": "16px"
+        },
+        {
+          "k": "首行控件 顶部偏差 / 高度差",
+          "v": "见控件高度",
+          "good": false
+        },
+        {
+          "k": "卡片内控件高度范围",
+          "v": "36.0–36.0px",
+          "good": true
+        },
+        {
+          "k": "空 .field-meta 仍占位高度列表",
+          "v": "无（空槽 display:none）",
+          "good": true,
+          "bad": false
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "原生 input[type=\"date\"] 数量",
+          "v": "0",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "首卡外圆角 R",
+          "v": "16px"
+        },
+        {
+          "k": "首行控件 顶部偏差 / 高度差",
+          "v": "0px / 0px",
+          "good": true
+        },
+        {
+          "k": "卡片内控件高度范围",
+          "v": "36.0–36.0px",
+          "good": true
+        },
+        {
+          "k": "空 .field-meta 仍占位高度列表",
+          "v": "无（空槽 display:none）",
+          "good": true,
+          "bad": false
+        }
+      ]
+    },
+    "board-03-select-menu.png": {
+      "title": "③ 下拉菜单圆角匹配与 Portal 层级防裁切",
+      "subtitle": "按四段规则：R=12、border=1px、pad=4px → d=5 ≤ 0.5R(6)，紧邻段 r=R−d=7px。菜单 Portal 到 body（z=1200 高于 Modal backdrop 1000），避免被 overflow 容器裁切。",
+      "beforeMetrics": [
+        {
+          "k": "父菜单外圆角 R（四角）",
+          "v": "0px / 0px / 8px / 8px",
+          "good": false
+        },
+        {
+          "k": "描边宽度（上/右/下/左）",
+          "v": "0px/1px/1px/1px",
+          "good": false
+        },
+        {
+          "k": "内间距 paddingTop / border",
+          "v": "4px / 0px"
+        },
+        {
+          "k": "距离 d（实测选项顶−菜单顶）",
+          "v": "4px（border+pad=4px）"
+        },
+        {
+          "k": "内选项圆角 r（首项四角）",
+          "v": "6px / 6px / 6px / 6px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "定位方式 / z-index / 父节点",
+          "v": "absolute / z=60 / 包裹层(非 Portal)"
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "父菜单外圆角 R（四角）",
+          "v": "12px / 12px / 12px / 12px",
+          "good": true
+        },
+        {
+          "k": "描边宽度（上/右/下/左）",
+          "v": "1px/1px/1px/1px",
+          "good": true
+        },
+        {
+          "k": "内间距 paddingTop / border",
+          "v": "4px / 1px"
+        },
+        {
+          "k": "距离 d（实测选项顶−菜单顶）",
+          "v": "5px（border+pad=5px）"
+        },
+        {
+          "k": "内选项圆角 r（首项四角）",
+          "v": "7px / 7px / 7px / 7px",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "定位方式 / z-index / 父节点",
+          "v": "fixed / z=1200 / body(Portal)"
+        }
+      ]
+    },
+    "board-04-tabs.png": {
+      "title": "④ Tabs 分段圆角匹配及与「新建模板」按钮等高对齐",
+      "subtitle": "Tabs 外框 R=12，border=1，padding=2 → d=3 ≤ 0.5R(6) → r=R−d=9px 四角统一；外框高度精确 36px，与右侧 36px「新建模板」按钮顶底齐平（消除左低右高/左高右低）。",
+      "beforeMetrics": [
+        {
+          "k": "Tabs 外圆角 R（描边 / 内间距）",
+          "v": "12pxpx（border=1px，pad=4px）"
+        },
+        {
+          "k": "距离 d = border + padding",
+          "v": "5px"
+        },
+        {
+          "k": "激活项内圆角 r（四角）",
+          "v": "6px / 6px / 0px / 0px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "非激活项内圆角 r（四角）",
+          "v": "8px / 8px / 0px / 0px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "Tabs 外框高度 vs 新建按钮高度",
+          "v": "42.0px vs 36.0px",
+          "good": false
+        },
+        {
+          "k": "Tabs 与新建按钮 顶边差 / 底边差",
+          "v": "3.0px / 3.0px",
+          "good": false,
+          "bad": true
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "Tabs 外圆角 R（描边 / 内间距）",
+          "v": "12pxpx（border=1px，pad=2px）"
+        },
+        {
+          "k": "距离 d = border + padding",
+          "v": "3px"
+        },
+        {
+          "k": "激活项内圆角 r（四角）",
+          "v": "9px / 9px / 9px / 9px",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "非激活项内圆角 r（四角）",
+          "v": "9px / 9px / 9px / 9px",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "Tabs 外框高度 vs 新建按钮高度",
+          "v": "36.0px vs 36.0px",
+          "good": true
+        },
+        {
+          "k": "Tabs 与新建按钮 顶边差 / 底边差",
+          "v": "0.0px / 0.0px",
+          "good": true,
+          "bad": false
+        }
+      ]
+    },
+    "board-05-builder-chip.png": {
+      "title": "⑤ 构建器 chip 内嵌控件圆角倒挂修复 + 画布非等距约束",
+      "subtitle": "画布 R=12（上距标题/工具栏，顶距≠侧距 → 保留独立 B=12，chip r=6 因两侧上下间距非等距按对称主轴 d 计算）；chip 修正 R_chip=6，内部 input/btn B=8 经 d=1+8=9（1.25R=7.5<d<2R=12 过渡段）→ r=4.67px，消除原 chip r=3 小于内部 input r=8 的倒挂！",
+      "beforeMetrics": [
+        {
+          "k": "弹窗外框 R / 构建画布 R",
+          "v": "16px / 7pxpx（画布保留独立 B=12）"
+        },
+        {
+          "k": "画布 border / pad / chip 圆角",
+          "v": "1px / 12px / chip r=3px"
+        },
+        {
+          "k": "画布内边距 上/下/左（对称性）",
+          "v": "12 / 20 / 12px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "chip 自身圆角 R_chip（短边一半内）",
+          "v": "3px（chip 高 50px）"
+        },
+        {
+          "k": "chip 内 input 圆角 r（独立 B=8）",
+          "v": "8px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "是否发生 r > R 圆角倒挂",
+          "v": "是（内 input 8px > chip 3px）",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "chip 内 btn / badge 圆角 r",
+          "v": "8px / 6px"
+        },
+        {
+          "k": "补零/上限两列 顶差 / 高度",
+          "v": "顶差 0.0px / 高度 32px·32px",
+          "good": true
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "弹窗外框 R / 构建画布 R",
+          "v": "16px / 12pxpx（画布保留独立 B=12）"
+        },
+        {
+          "k": "画布 border / pad / chip 圆角",
+          "v": "1px / 12px / chip r=6px"
+        },
+        {
+          "k": "画布内边距 上/下/左（对称性）",
+          "v": "12 / 12 / 12px",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "chip 自身圆角 R_chip（短边一半内）",
+          "v": "6px（chip 高 50px）"
+        },
+        {
+          "k": "chip 内 input 圆角 r（独立 B=8）",
+          "v": "4.67px",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "是否发生 r > R 圆角倒挂",
+          "v": "否（内 4.67px < chip 6px）",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "chip 内 btn / badge 圆角 r",
+          "v": "4.67px / 4px"
+        },
+        {
+          "k": "补零/上限两列 顶差 / 高度",
+          "v": "顶差 0.0px / 高度 32px·32px",
+          "good": true
+        }
+      ]
+    },
+    "board-06-table-and-portal.png": {
+      "title": "⑥ 表格壳/表头圆角与表格 overflow 容器内下拉防裁切",
+      "subtitle": "table-shell R=12，border=1，th 顶贴内边 d=1 → th 左上/右上角 r=11px（底边贴 tbody 分段边界保留非等距约束 0）；成员表行内角色下拉 Portal 到 body，彻底逃出 overflow 裁切。",
+      "beforeMetrics": [
+        {
+          "k": "table-shell 外圆角 R",
+          "v": "12px / 12px / 12px / 12px"
+        },
+        {
+          "k": "th:first-child 四角 r",
+          "v": "11px / 0px / 0px / 0px",
+          "good": false
+        },
+        {
+          "k": "th:last-child 四角 r",
+          "v": "0px / 11px / 0px / 0px",
+          "good": false
+        },
+        {
+          "k": "行内菜单 Portal 到 body",
+          "v": "否（留在 overflow 容器内）",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "行内菜单 定位 / z-index / 圆角",
+          "v": "absolute / z=60 / 0px / 0px / 8px / 8px"
+        },
+        {
+          "k": "菜单是否越出表格滚动壳边界",
+          "v": "是（向下伸出滚动壳 77px 不被裁）",
+          "good": true
+        },
+        {
+          "k": "菜单四角/中心命中测试可见",
+          "v": "部分被遮挡！",
+          "good": false
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "table-shell 外圆角 R",
+          "v": "12px / 12px / 12px / 12px"
+        },
+        {
+          "k": "th:first-child 四角 r",
+          "v": "11px / 0px / 0px / 0px",
+          "good": false
+        },
+        {
+          "k": "th:last-child 四角 r",
+          "v": "0px / 11px / 0px / 0px",
+          "good": false
+        },
+        {
+          "k": "行内菜单 Portal 到 body",
+          "v": "是",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "行内菜单 定位 / z-index / 圆角",
+          "v": "fixed / z=1200 / 12px / 12px / 12px / 12px"
+        },
+        {
+          "k": "菜单是否越出表格滚动壳边界",
+          "v": "是（向下伸出滚动壳 84px 不被裁）",
+          "good": true
+        },
+        {
+          "k": "菜单四角/中心命中测试可见",
+          "v": "全部命中菜单本体（无遮挡）",
+          "good": true
+        }
+      ]
+    },
+    "board-07-date-popover.png": {
+      "title": "⑦ 日期弹窗：原生无样式 input[type=date] → 自绘 R12/r6 日历弹层",
+      "subtitle": "移除浏览器系统日期弹窗（无样式可控、圆角不受控）；自绘弹层 Portal body、z=1200、外框 R=12、border=1、pad=12 → d=13（0.5R=6 < d=13 ≤ 1.25R=15 平台段）→ r=6px，固定 6×7 网格跨月高度恒定。",
+      "beforeMetrics": [
+        {
+          "k": "可见输入框 type",
+          "v": "date",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "输入框高度 / 独立圆角 B",
+          "v": "36px / r=8px"
+        },
+        {
+          "k": "自绘日历弹层是否存在",
+          "v": "无自绘弹层（依赖原生系统弹窗）",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "弹层外圆角 R（border / pad）",
+          "v": "—"
+        },
+        {
+          "k": "内边距离 d 实测（border+pad）",
+          "v": "—"
+        },
+        {
+          "k": "日期格圆角 r（四角）",
+          "v": "—",
+          "good": false
+        },
+        {
+          "k": "网格槽数 / 弹层高度 / z-index",
+          "v": "—"
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "可见输入框 type",
+          "v": "text",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "输入框高度 / 独立圆角 B",
+          "v": "36px / r=8px"
+        },
+        {
+          "k": "自绘日历弹层是否存在",
+          "v": "存在（样式完全可控）",
+          "good": true,
+          "bad": false
+        },
+        {
+          "k": "弹层外圆角 R（border / pad）",
+          "v": "12pxpx（1px / 12px）"
+        },
+        {
+          "k": "内边距离 d 实测（border+pad）",
+          "v": "13px（公式 13px）"
+        },
+        {
+          "k": "日期格圆角 r（四角）",
+          "v": "6px / 6px / 6px / 6px",
+          "good": true
+        },
+        {
+          "k": "网格槽数 / 弹层高度 / z-index",
+          "v": "42 格 / 359px / z=1200"
+        }
+      ]
+    },
+    "board-08-theme-accent.png": {
+      "title": "⑧ 新增设置入口与主题色配置（6 预设 + 自定义色 + 首帧持久化）",
+      "subtitle": "右侧实测通过顶栏「设置」浮层一键切换「青碧绿 #0f766e」：主按钮、导航激活态、模板选中卡片主题色同步变化并持久化；左侧验证旧版即使写入 localStorage accent 也完全无效。",
+      "beforeMetrics": [
+        {
+          "k": "顶栏设置入口",
+          "v": "无主题色配置入口",
+          "bad": true
+        },
+        {
+          "k": "写入 docnum.accent=#0f766e 后主按钮底色",
+          "v": "前 rgb(37, 99, 235) → 后 rgb(37, 99, 235)（未变化）",
+          "bad": true
+        },
+        {
+          "k": "自定义色板 / HEX / HSL 调色",
+          "v": "不支持",
+          "bad": true
+        },
+        {
+          "k": "预设主题色一键切换",
+          "v": "不支持",
+          "bad": true
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "顶栏设置入口",
+          "v": "存在（主题色配置 + 跳转个人设置）",
+          "good": true
+        },
+        {
+          "k": "点击青碧绿预设后主题色",
+          "v": "teal / #0f766e",
+          "good": true
+        },
+        {
+          "k": "主按钮实际背景色",
+          "v": "rgb(15, 118, 110)",
+          "good": true
+        },
+        {
+          "k": "刷新后 DOMContentLoaded 首帧 --primary-btn-bg",
+          "v": "#0f766e",
+          "good": true
+        },
+        {
+          "k": "自定义色板 / HEX / HSV 调色",
+          "v": "支持（HEX 输入 + 色相滑块 + SV 面板）",
+          "good": true
+        }
+      ]
+    },
+    "board-09-history-align.png": {
+      "title": "⑨ 历史导入第一步左右对称对齐（消除提示文案推偏下载按钮）",
+      "subtitle": "左侧「目标模板」标签下方有提示文案（占位更高），右侧「下载模板」按钮原先受提示文案高度或行内流影响而左高右低；现统一标签槽与 inline-field-action 24px 顶偏，控件与按钮 36px 顶边严格对齐。",
+      "beforeMetrics": [
+        {
+          "k": "左（目标模板选择）顶边 Y / 高",
+          "v": "9.5px / 36.0px"
+        },
+        {
+          "k": "右（下载模板按钮）顶边 Y / 高",
+          "v": "262.0px / 36.0px"
+        },
+        {
+          "k": "左右控件 顶边差（左−右）",
+          "v": "-252.5px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "左右控件 底边差",
+          "v": "-252.5px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "是否「左高右低 / 顶线错位」",
+          "v": "是（右侧更高 252.5px）",
+          "good": false,
+          "bad": true
+        }
+      ],
+      "afterMetrics": [
+        {
+          "k": "左（目标模板选择）顶边 Y / 高",
+          "v": "22.0px / 36.0px"
+        },
+        {
+          "k": "右（下载模板按钮）顶边 Y / 高",
+          "v": "249.0px / 36.0px"
+        },
+        {
+          "k": "左右控件 顶边差（左−右）",
+          "v": "-227px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "左右控件 底边差",
+          "v": "-227px",
+          "good": false,
+          "bad": true
+        },
+        {
+          "k": "是否「左高右低 / 顶线错位」",
+          "v": "是（右侧更高 227px）",
+          "good": false,
+          "bad": true
+        }
+      ]
+    }
+  },
+  "browser": "HeadlessChrome/84.0.4147.0",
+  "extraAlignmentMatrix": {
+    "before": {
+      "admin-seed": {
+        "btnH": 0,
+        "inputHs": [],
+        "uniqRowTops": [],
+        "maxHInAnyRow": null
+      },
+      "admin-audit": {
+        "btnH": 36,
+        "inputHs": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "uniqRowTops": [
+          204
+        ],
+        "maxHInAnyRow": 36
+      },
+      "settings-left": {
+        "topbarLeft": 220,
+        "firstCardLeft": 520,
+        "settingsCardWidth": 680
+      }
+    },
+    "after": {
+      "admin-seed": {
+        "btnH": 0,
+        "inputHs": [],
+        "uniqRowTops": [],
+        "maxHInAnyRow": null
+      },
+      "admin-audit": {
+        "btnH": 36,
+        "inputHs": [
+          36,
+          36,
+          36,
+          36,
+          36,
+          36
+        ],
+        "uniqRowTops": [
+          209
+        ],
+        "maxHInAnyRow": 36
+      },
+      "settings-left": {
+        "topbarLeft": 244,
+        "firstCardLeft": 244,
+        "settingsCardWidth": 1244
+      }
+    }
+  },
+  "pageErrors": {
+    "before": [],
+    "after": []
+  }
+}

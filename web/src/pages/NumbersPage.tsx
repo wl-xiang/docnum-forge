@@ -50,7 +50,7 @@ function NumbersInner() {
         <SkeletonCards count={4} />
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 'var(--s-4)', marginBottom: 'var(--s-6)' }}>
+          <div className="kpi-grid" style={{ marginBottom: 'var(--s-6)' }}>
             <div className="card card-padded">
               <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>正式已分配（allocated）</div>
               <div className="text-mono-num" style={{ fontSize: 28, fontWeight: 700, color: 'var(--primary)', marginTop: 'var(--s-1)' }}>{sumAllocated}</div>
@@ -73,7 +73,7 @@ function NumbersInner() {
             </div>
           </div>
 
-          <div className="card" style={{ padding: 'var(--s-4)' }} data-dense={stats.length > 50 ? 'true' : 'false'}>
+          <div className="card card-pad-4" data-dense={stats.length > 50 ? 'true' : 'false'}>
             <h2 className="section-title">各模板号池明细</h2>
             <div className="table-shell">
               <div className="table-scroll">

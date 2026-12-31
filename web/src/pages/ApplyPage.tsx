@@ -177,7 +177,7 @@ export default function ApplyPage() {
   if (phase === 'result' && result) {
     return (
       <div style={{ maxWidth: 760, margin: 'var(--s-6) auto' }} data-testid="apply-result">
-        <div className="card" style={{ padding: 'var(--s-10)', textAlign: 'center' }}>
+        <div className="card card-pad-10" style={{ textAlign: 'center' }}>
           <div style={{ display: 'inline-flex', width: 56, height: 56, borderRadius: 9999, background: 'var(--badge-success-bg)', color: 'var(--badge-success-fg)', alignItems: 'center', justifyContent: 'center', marginBottom: 'var(--s-4)' }}>
             <Icon name="check" size={24} />
           </div>
@@ -334,7 +334,8 @@ export default function ApplyPage() {
                     textAlign: 'left',
                     padding: 'var(--s-4)',
                     borderRadius: 'var(--r-lg)',
-                    border: active ? '2px solid var(--primary)' : '1px solid var(--line-strong)',
+                    border: '1px solid ' + (active ? 'var(--primary)' : 'var(--line-strong)'),
+                    boxShadow: active ? '0 0 0 1px var(--primary)' : 'none',
                     background: active ? 'var(--primary-soft)' : 'var(--input-bg)',
                     cursor: 'pointer',
                     color: 'var(--fg)',
@@ -419,7 +420,7 @@ export default function ApplyPage() {
             <h2 className="section-title">实时格式预览</h2>
             {selectedTpl ? (
               <>
-                <div style={{ padding: 'var(--s-6)', borderRadius: 'var(--r-card-inner)', background: 'var(--table-bg)', border: '1px solid var(--line-strong)', textAlign: 'center' }}>
+                <div className="inner-surface" style={{ padding: 'var(--s-6)', borderColor: 'var(--line-strong)', textAlign: 'center' }}>
                   <div data-testid="apply-preview" className="text-mono-num" style={{ fontSize: 22, fontWeight: 700, color: 'var(--fg)', letterSpacing: 0.5, wordBreak: 'break-all' }}>
                     {previewPlaceholder}
                   </div>

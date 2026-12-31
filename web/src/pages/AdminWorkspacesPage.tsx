@@ -147,7 +147,7 @@ function AdminWorkspacesInner() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(360px, 1fr)', gap: 'var(--s-4)', alignItems: 'start' }}>
-        <div className="card" style={{ padding: 'var(--s-4)' }}>
+        <div className="card card-pad-4">
           <h2 className="section-title">工作区列表</h2>
           <div className="table-shell">
             <div className="table-scroll">
@@ -246,21 +246,21 @@ function AdminWorkspacesInner() {
                   onChange={setAddUserId}
                   options={candidateOptions}
                 />
-                <div style={{ display: 'flex', gap: 'var(--s-2)', alignItems: 'flex-end' }}>
-                  <div style={{ flex: 1 }}>
-                    <Select
-                      label="分配角色"
-                      value={addRole}
-                      onChange={setAddRole}
-                      options={[
-                        { value: 'member', label: '普通成员' },
-                        { value: 'workspace_admin', label: '工作区管理员' },
-                      ]}
-                    />
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-2)', alignItems: 'start' }}>
+                  <Select
+                    label="分配角色"
+                    value={addRole}
+                    onChange={setAddRole}
+                    options={[
+                      { value: 'member', label: '普通成员' },
+                      { value: 'workspace_admin', label: '工作区管理员' },
+                    ]}
+                  />
+                  <div className="inline-field-action">
+                    <Button variant="primary" disabled={!addUserId} loading={addMemberMut.isPending} onClick={() => addMemberMut.mutate()} data-testid="add-member-btn">
+                      添加成员
+                    </Button>
                   </div>
-                  <Button variant="primary" disabled={!addUserId} loading={addMemberMut.isPending} onClick={() => addMemberMut.mutate()} data-testid="add-member-btn" style={{ marginBottom: 1 }}>
-                    添加成员
-                  </Button>
                 </div>
               </div>
 

@@ -216,7 +216,7 @@ function TemplatesInner() {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 'var(--s-4)' }}>
+      <div className="card card-pad-4">
         <div className="table-shell">
           <div className="table-scroll">
             <table className="ui-table" data-testid="templates-table">

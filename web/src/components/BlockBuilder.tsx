@@ -15,6 +15,7 @@ import { renderBlocks, renderPreviewString, validateBlocks } from '../lib/blocks
 import { uuidV4 } from '../lib/uuid'
 import { Alert, Badge, Button, Switch } from './ui'
 import { Icon } from './icons'
+import { Tooltip } from './Tooltip'
 
 interface KeyedBlock {
   key: string
@@ -62,7 +63,6 @@ function SortableBlockChip({
         alignItems: 'center',
         gap: 'var(--s-2)',
         padding: 'var(--s-2)',
-        marginBottom: 'var(--s-2)',
         background: isDragging ? 'var(--primary-soft)' : 'var(--input-bg)',
         opacity: isDragging ? 0.75 : 1,
         transform: CSS.Transform.toString(transform),
@@ -70,18 +70,19 @@ function SortableBlockChip({
         zIndex: isDragging ? 20 : undefined,
       }}
     >
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        aria-label={'拖拽块 ' + (index + 1)}
-        title="按住拖拽排序，或按空格提起后用方向键移动、空格放下"
-        className="btn btn-ghost btn-sm"
-        style={{ cursor: 'grab', padding: '0 var(--s-1)', height: 32 }}
-        data-drag-handle={index}
-      >
-        <Icon name="grip" size={16} />
-      </button>
+      <Tooltip label="按住拖拽排序，或按空格提起后用方向键移动、空格放下" placement="right" delay={240}>
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={'拖拽块 ' + (index + 1)}
+          className="btn btn-ghost btn-sm"
+          style={{ cursor: 'grab', padding: '0 var(--s-1)', height: 32 }}
+          data-drag-handle={index}
+        >
+          <Icon name="grip" size={16} />
+        </button>
+      </Tooltip>
 
       <Badge kind={b.type === 'number' ? 'primary' : b.type === 'year' ? 'warning' : 'neutral'}>
         {index + 1} · {typeLabel}
@@ -244,7 +245,7 @@ export function BlockBuilder({
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={items.map((it) => it.key)} strategy={verticalListSortingStrategy}>
-          <div className="builder-canvas" style={{ padding: 'var(--s-3)', marginTop: 'var(--s-2)' }} data-testid="block-list">
+          <div className="builder-canvas" style={{ padding: 'var(--s-3)' }} data-testid="block-list">
             {items.length === 0 ? (
               <div style={{ padding: 'var(--s-4)', textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>
                 暂无块。点击上方按钮添加文本、年份或序号块（例如：湘公〔 + 2024 + 〕 + 序号 + 号）。
@@ -265,8 +266,8 @@ export function BlockBuilder({
         </SortableContext>
       </DndContext>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--s-4)', marginTop: 'var(--s-4)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-3)', flexWrap: 'wrap' }}>
+      <div className="builder-pair-grid" style={{ marginTop: 'var(--s-4)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', flexWrap: 'wrap', height: 32 }}>
           <Switch
             checked={padEnabled}
             label="序号补零"
@@ -292,8 +293,8 @@ export function BlockBuilder({
           )}
           {padEnabled && <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>位（1–20）</span>}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)' }}>
-          <span style={{ fontSize: 13, color: 'var(--fg)', whiteSpace: 'nowrap' }}>序号上限</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', height: 32 }}>
+          <span style={{ fontSize: 13, color: 'var(--fg)', whiteSpace: 'nowrap', lineHeight: '20px' }}>序号上限</span>
           <input
             type="number"
             className="input"
@@ -310,10 +311,10 @@ export function BlockBuilder({
         </div>
       </div>
 
-      <div style={{ marginTop: 'var(--s-4)', padding: 'var(--s-4)', borderRadius: 'var(--r-card-inner)', background: 'var(--table-bg)', border: '1px solid var(--line-strong)' }} data-testid="builder-preview">
+      <div className="inner-surface" style={{ marginTop: 'var(--s-4)', padding: 'var(--s-4)', borderColor: 'var(--line-strong)' }} data-testid="builder-preview">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--s-2)' }}>
           <span style={{ fontSize: 12, color: 'var(--fg-muted)', fontWeight: 600 }}>实时渲染预览（预览序号可调整）</span>
-          <label style={{ fontSize: 12, color: 'var(--fg-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <label style={{ fontSize: 12, color: 'var(--fg-muted)', display: 'flex', alignItems: 'center', gap: 'var(--s-2)' }}>
             示例序号
             <input
               type="number"
@@ -322,7 +323,7 @@ export function BlockBuilder({
               value={sampleNum}
               aria-label="示例序号"
               onChange={(e) => setSampleNum(Math.max(1, Number(e.target.value) || 1))}
-              style={{ width: 76, minHeight: 28, height: 28, padding: '0 var(--s-2)' }}
+              style={{ width: 84, minHeight: 32, height: 32, padding: '0 var(--s-2)' }}
             />
           </label>
         </div>

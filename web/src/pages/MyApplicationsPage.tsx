@@ -21,6 +21,8 @@ import {
   useToast,
 } from '../components/ui'
 import { Icon } from '../components/icons'
+import { DateInput } from '../components/DateInput'
+import { Tooltip } from '../components/Tooltip'
 import { validateApplicationTitle, validateRemark } from '../lib/validate'
 
 export default function MyApplicationsPage() {
@@ -137,29 +139,28 @@ export default function MyApplicationsPage() {
         </Link>
       </div>
 
-      <div className="card" style={{ padding: 'var(--s-4)', marginBottom: 'var(--s-4)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 'var(--s-3)', alignItems: 'end' }}>
+      <div className="card card-pad-4" style={{ marginBottom: 'var(--s-4)' }}>
+        <div className="filter-grid filter-grid-6">
           <Select label="状态筛选" value={status} onChange={(v) => { setStatus(v); setPage(1) }} options={statusOptions} />
           <Select label="模板筛选" value={templateId} onChange={(v) => { setTemplateId(v); setPage(1) }} options={tplOptions} />
-          <TextInput label="申请开始日期" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1) }} />
-          <TextInput label="申请截止日期" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1) }} />
-          <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
-            <TextInput
-              label="关键字"
-              placeholder="标题 / 文号"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { setAppliedKeyword(keyword.trim()); setPage(1) } }}
-            />
-          </div>
-          <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
+          <DateInput label="申请开始日期" data-testid="my-from-date" value={from} onChange={(v) => { setFrom(v); setPage(1) }} />
+          <DateInput label="申请截止日期" data-testid="my-to-date" value={to} onChange={(v) => { setTo(v); setPage(1) }} />
+          <TextInput
+            label="关键字"
+            placeholder="标题 / 文号"
+            prefixIcon={<Icon name="search" size={16} />}
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { setAppliedKeyword(keyword.trim()); setPage(1) } }}
+          />
+          <div className="filter-actions">
             <Button variant="primary" onClick={() => { setAppliedKeyword(keyword.trim()); setPage(1) }}>查询</Button>
             <Button variant="secondary" onClick={() => { setStatus(''); setTemplateId(''); setFrom(''); setTo(''); setKeyword(''); setAppliedKeyword(''); setPage(1) }}>重置</Button>
           </div>
         </div>
       </div>
 
-      <div className="card" style={{ padding: 'var(--s-4)' }} data-dense={items.length > 50 ? 'true' : 'false'}>
+      <div className="card card-pad-4" data-dense={items.length > 50 ? 'true' : 'false'}>
         <div className="table-shell">
           <div className="table-scroll">
             <table className="ui-table" data-testid="my-table">
@@ -200,7 +201,7 @@ export default function MyApplicationsPage() {
                         <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>序号 {app.number}</div>
                       </td>
                       <td style={{ maxWidth: 280 }}>
-                        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={app.title}>{app.title}</div>
+                        <Tooltip label={app.title} placement="bottom" delay={320}><div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.title}</div></Tooltip>
                         {app.remark && <div style={{ fontSize: 12, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>备注：{app.remark}</div>}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(app.appliedAt)}</td>
@@ -208,7 +209,7 @@ export default function MyApplicationsPage() {
                         {app.reviewerName ? (
                           <>
                             <div>{app.reviewerName}</div>
-                            {app.reviewComment && <div style={{ fontSize: 12, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={app.reviewComment}>{app.reviewComment}</div>}
+                            {app.reviewComment && <Tooltip label={app.reviewComment} placement="bottom" delay={320}><div style={{ fontSize: 12, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.reviewComment}</div></Tooltip>}
                           </>
                         ) : (
                           <span style={{ color: 'var(--fg-muted)' }}>—</span>

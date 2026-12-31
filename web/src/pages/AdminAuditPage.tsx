@@ -18,6 +18,7 @@ import {
 } from '../components/ui'
 import { GuardSuperAdmin } from '../components/Layout'
 import { Icon } from '../components/icons'
+import { DateInput } from '../components/DateInput'
 
 interface BackupItem {
   fileName: string
@@ -164,10 +165,10 @@ function AdminAuditInner() {
       </div>
 
       {/* Filter card */}
-      <div className="card card-padded" style={{ marginBottom: 'var(--s-4)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 'var(--s-3)', alignItems: 'end' }}>
-          <TextInput label="开始日期" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1) }} />
-          <TextInput label="结束日期" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1) }} />
+      <div className="card card-pad-4" style={{ marginBottom: 'var(--s-4)' }}>
+        <div className="filter-grid filter-grid-6">
+          <DateInput label="开始日期" data-testid="audit-from-date" value={from} onChange={(v) => { setFrom(v); setPage(1) }} />
+          <DateInput label="结束日期" data-testid="audit-to-date" value={to} onChange={(v) => { setTo(v); setPage(1) }} />
           <TextInput label="操作人（姓名/账号）" value={actorKwInput} onChange={(e) => setActorKwInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { setActorKw(actorKwInput.trim()); setPage(1) } }} />
           <Select label="工作区" value={wsId} onChange={(v) => { setWsId(v); setPage(1) }} options={[{ value: '', label: '全部工作区 / 全局' }].concat((wsQuery.data?.items || []).map((w) => ({ value: String(w.id), label: w.name })))} />
           <Select
@@ -177,7 +178,10 @@ function AdminAuditInner() {
             options={[{ value: '', label: '全部动作' }].concat(AUDIT_ACTIONS.map((a) => ({ value: a.value, label: a.label + '（' + a.value + '）' })))}
           />
           <TextInput label="详情关键字" value={keywordInput} onChange={(e) => setKeywordInput(e.target.value)} placeholder="如 self_review / 文号" onKeyDown={(e) => { if (e.key === 'Enter') { setKeyword(keywordInput.trim()); setPage(1) } }} />
-          <div style={{ display: 'flex', gap: 'var(--s-2)', gridColumn: 'span 2' }}>
+        </div>
+        <div className="filter-footer">
+          <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>支持按时间段、操作人、工作区、动作类型与详情关键字组合筛选</span>
+          <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
             <Button variant="primary" onClick={() => { setActorKw(actorKwInput.trim()); setKeyword(keywordInput.trim()); setPage(1) }}>查询审计日志</Button>
             <Button variant="secondary" loading={exporting} onClick={doExport} data-testid="audit-export-btn">导出 xlsx</Button>
           </div>
@@ -185,7 +189,7 @@ function AdminAuditInner() {
       </div>
 
       {/* Audit table */}
-      <div className="card" style={{ padding: 'var(--s-4)', marginBottom: 'var(--s-6)' }} data-dense={items.length > 50 ? 'true' : 'false'}>
+      <div className="card card-pad-4" data-dense={items.length > 50 ? 'true' : 'false'}>
         <div className="table-shell">
           <div className="table-scroll">
             <table className="ui-table" data-testid="audit-table">
