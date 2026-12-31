@@ -655,10 +655,11 @@ const SCENARIOS = [
       await sleep(550)
       await page.mouse.move(3, 3)
       const m = await page.evaluate(() => {
-        const trig = document.querySelector('.select-trigger')
+        // 必须限定在第 1 步卡片内取 select：页面上的第一个 .select-trigger 是顶栏的工作区切换器
         const dl = document.querySelector('[data-testid="download-history-template"]') || Array.from(document.querySelectorAll('button.btn')).find((b) => (b.textContent || '').indexOf('下载') !== -1)
+        const card = dl ? dl.closest('.card') : document.querySelector('.card')
+        const trig = card ? card.querySelector('.select-trigger') : null
         const tr = trig.getBoundingClientRect(), dr = dl ? dl.getBoundingClientRect() : null
-        const card = trig.closest('.card') || document.querySelector('.card')
         const cr = card.getBoundingClientRect()
         return {
           topDiff: dr ? +(tr.top - dr.top).toFixed(1) : 999,

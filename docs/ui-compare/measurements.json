@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31T05:17:28.786Z",
-  "beforeExe": "/tmp/dnf-before/bin/docnum-hub",
+  "generatedAt": "2026-12-31T05:22:56.729Z",
+  "beforeExe": "/tmp/dnf-before-baseline-bin",
   "afterExe": "/home/kx-xwl/workspace/github/docnum-forge/bin/docnum-hub",
   "scenarios": {
     "board-01-shell.png": {
@@ -584,7 +584,7 @@
       "beforeMetrics": [
         {
           "k": "左（目标模板选择）顶边 Y / 高",
-          "v": "9.5px / 36.0px"
+          "v": "240.0px / 36.0px"
         },
         {
           "k": "右（下载模板按钮）顶边 Y / 高",
@@ -592,19 +592,19 @@
         },
         {
           "k": "左右控件 顶边差（左−右）",
-          "v": "-252.5px",
+          "v": "-22px",
           "good": false,
           "bad": true
         },
         {
           "k": "左右控件 底边差",
-          "v": "-252.5px",
+          "v": "-22px",
           "good": false,
           "bad": true
         },
         {
           "k": "是否「左高右低 / 顶线错位」",
-          "v": "是（右侧更高 252.5px）",
+          "v": "是（右侧更高 22px）",
           "good": false,
           "bad": true
         }
@@ -612,7 +612,7 @@
       "afterMetrics": [
         {
           "k": "左（目标模板选择）顶边 Y / 高",
-          "v": "22.0px / 36.0px"
+          "v": "249.0px / 36.0px"
         },
         {
           "k": "右（下载模板按钮）顶边 Y / 高",
@@ -620,21 +620,21 @@
         },
         {
           "k": "左右控件 顶边差（左−右）",
-          "v": "-227px",
-          "good": false,
-          "bad": true
+          "v": "0px",
+          "good": true,
+          "bad": false
         },
         {
           "k": "左右控件 底边差",
-          "v": "-227px",
-          "good": false,
-          "bad": true
+          "v": "0px",
+          "good": true,
+          "bad": false
         },
         {
           "k": "是否「左高右低 / 顶线错位」",
-          "v": "是（右侧更高 227px）",
-          "good": false,
-          "bad": true
+          "v": "否（严格齐平）",
+          "good": true,
+          "bad": false
         }
       ]
     }
