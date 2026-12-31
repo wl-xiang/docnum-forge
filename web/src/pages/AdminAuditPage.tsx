@@ -192,23 +192,24 @@ function AdminAuditInner() {
       <div className="card card-pad-4" data-dense={items.length > 50 ? 'true' : 'false'}>
         <div className="table-shell">
           <div className="table-scroll">
-            <table className="ui-table" data-testid="audit-table">
+            <table className="ui-table cols-8" data-testid="audit-table">
               <thead>
                 <tr>
                   <th>时间</th>
                   <th>操作人</th>
                   <th>工作区</th>
                   <th>动作</th>
-                  <th>目标</th>
+                  <th>目标类型</th>
+                  <th>目标 ID</th>
                   <th>来源 IP</th>
                   <th className="col-actions">详情</th>
                 </tr>
               </thead>
               <tbody>
                 {auditQuery.isLoading ? (
-                  <SkeletonRows rows={6} cols={7} />
+                  <SkeletonRows rows={6} cols={8} />
                 ) : items.length === 0 ? (
-                  <tr><td colSpan={7}><EmptyState compact title="没有符合条件的审计日志" description="系统每次登录、申请、审核、导入、导出等关键操作都会自动留痕。" /></td></tr>
+                  <tr><td colSpan={8}><EmptyState compact title="没有符合条件的审计日志" description="系统每次登录、申请、审核、导入、导出等关键操作都会自动留痕。" /></td></tr>
                 ) : (
                   items.map((l) => (
                     <React.Fragment key={l.id}>
@@ -220,10 +221,8 @@ function AdminAuditInner() {
                           <div>{auditActionLabel(l.action)}</div>
                           <div style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'monospace' }}>{l.action}</div>
                         </td>
-                        <td style={{ fontSize: 12 }}>
-                          {l.targetType || '—'}
-                          {l.targetId ? <span className="text-mono-num"> #{l.targetId}</span> : null}
-                        </td>
+                        <td style={{ fontSize: 12 }}>{l.targetType || '—'}</td>
+                        <td className="text-mono-num" style={{ fontSize: 12 }}>{l.targetId || '—'}</td>
                         <td style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{l.ip || '—'}</td>
                         <td className="col-actions">
                           <Button size="sm" variant="secondary" data-testid={'audit-detail-' + l.id} onClick={() => setExpanded((prev) => ({ ...prev, [l.id]: !prev[l.id] }))}>
@@ -233,7 +232,7 @@ function AdminAuditInner() {
                       </tr>
                       {expanded[l.id] && (
                         <tr data-audit-detail-row={l.id}>
-                          <td colSpan={7} style={{ background: 'var(--table-head-bg)' }}>
+                          <td colSpan={8} style={{ background: 'var(--table-head-bg)' }}>
                             <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 6 }}>脱敏详情 JSON（密码、Token 等敏感字段不会出现在此处）</div>
                             <pre
                               data-testid="audit-detail-json"
@@ -272,7 +271,8 @@ function AdminAuditInner() {
           )}
           <div style={{ marginTop: 'var(--s-4)', fontSize: 12, color: 'var(--fg-muted)', marginBottom: 'var(--s-2)' }}>最近备份文件</div>
           <div className="table-shell">
-            <table className="ui-table">
+            <div className="table-scroll">
+              <table className="ui-table cols-3">
               <thead><tr><th>文件名</th><th>大小</th><th>修改时间</th></tr></thead>
               <tbody>
                 {backups.length === 0 ? (
@@ -287,7 +287,8 @@ function AdminAuditInner() {
                   ))
                 )}
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
         </div>
 

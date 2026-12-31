@@ -31,10 +31,12 @@
   --r-xl: 16px;
   --r-2xl: 20px;
 
-  /* 侧栏几何：图标轴 x=42、文字轴 x=64（收展不移动），收起时图标在窄条内居中 */
-  --sidebar-w: 184px;
+  /* 侧栏几何：图标轴 x=42、文字轴 x=64（收展不移动），收起时图标在窄条内居中
+     展开宽度按最长导航文案「生成测试数据」（6 字 × 14px = 84px）与品牌名「文号分配系统」
+     （6 字 × 15px = 90px）反推：64 + 90 + 13 ≈ 167，故取 164px 并留 3px 余量。 */
+  --sidebar-w: 164px;
   --sidebar-w-collapsed: 60px;
-  --sidebar-label-max: 126px;
+  --sidebar-label-max: 96px;
 
   /* ==========================================================================
      间距体系（全局统一，倾向较窄）
@@ -845,6 +847,24 @@ body {
   border: 1px dashed var(--badge-test-border);
 }
 
+/* ---- 文号序号占位符：大写 X + 外框（类 Markdown 行内代码） ---- */
+.seq-placeholder {
+  display: inline-block;
+  padding: 0 5px;
+  margin: 0 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xs);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 0.92em;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+
 /* ---- Tables: segmented thead; table-shell inner radius follows parent card context ---- */
 .table-shell {
   width: 100%;
@@ -867,11 +887,22 @@ body {
 }
 table.ui-table {
   width: 100%;
+  /* 列宽不足时由 .table-scroll 横向滚动（首列冻结见下方冻结规则） */
+  min-width: 560px;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 13px;
   color: var(--fg);
 }
+/* 各表按列数给出最小宽度：列越多越宽，窄屏下横向滚动而非挤压列内容 */
+.ui-table.cols-2 { min-width: 360px; }
+.ui-table.cols-3 { min-width: 460px; }
+.ui-table.cols-4 { min-width: 560px; }
+.ui-table.cols-5 { min-width: 660px; }
+.ui-table.cols-6 { min-width: 780px; }
+.ui-table.cols-7 { min-width: 880px; }
+.ui-table.cols-8 { min-width: 940px; }
+.ui-table.cols-9 { min-width: 1020px; }
 .ui-table thead th {
   position: sticky;
   top: 0;
@@ -894,6 +925,9 @@ table.ui-table {
 }
 .ui-table .col-check {
   width: 44px;
+  /* 冻结列偏移量依赖该列恒为 44px，故同时锁定最小/最大宽度 */
+  min-width: 44px;
+  max-width: 44px;
   text-align: center;
   padding-left: var(--s-2);
   padding-right: var(--s-2);
@@ -927,6 +961,54 @@ table.ui-table {
 /* Direct children only: flex action groups already use gap/polyfill and must not get double margins */
 .ui-table .col-actions > .btn + .btn {
   margin-left: var(--s-2);
+}
+
+/* ==========================================================================
+   表格横向滚动 + 首列冻结
+   - .table-scroll 已是 overflow-x:auto，表格按列数给出 min-width，屏幕不够宽时横向滚动
+   - 第一列 position:sticky(left:0) 常驻左侧；与表头 sticky(top:0) 同时生效
+   - 冻结列必须是不透明背景，否则横向滚动时下方内容会透出：
+     斑马纹与悬停底色以 background-image 叠加在不透明底色之上合成
+   ========================================================================== */
+.ui-table tbody tr td:first-child,
+.ui-table thead tr th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+}
+.ui-table thead tr th:first-child {
+  z-index: 7;
+  background: var(--table-head-bg);
+}
+.ui-table tbody tr td:first-child {
+  background-color: var(--table-bg);
+  box-shadow: 1px 0 0 var(--line-strong);
+}
+.ui-table tbody tr:nth-child(even) td:first-child {
+  background-image: linear-gradient(var(--table-zebra), var(--table-zebra));
+}
+.ui-table tbody tr:hover td:first-child {
+  background-image: linear-gradient(var(--row-hover), var(--row-hover));
+}
+/* 勾选列在首、关键信息列在次的表（如审核表）：额外冻结第二列，偏移量为勾选列宽 44px */
+.ui-table.freeze-col-2 tbody tr td:nth-child(2),
+.ui-table.freeze-col-2 thead tr th:nth-child(2) {
+  position: sticky;
+  left: 44px;
+  z-index: 2;
+}
+.ui-table.freeze-col-2 thead tr th:nth-child(2) {
+  z-index: 5;
+  background: var(--table-head-bg);
+}
+.ui-table.freeze-col-2 tbody tr td:nth-child(2) {
+  background-color: var(--table-bg);
+}
+.ui-table.freeze-col-2 tbody tr:nth-child(even) td:nth-child(2) {
+  background-image: linear-gradient(var(--table-zebra), var(--table-zebra));
+}
+.ui-table.freeze-col-2 tbody tr:hover td:nth-child(2) {
+  background-image: linear-gradient(var(--row-hover), var(--row-hover));
 }
 
 /* ---- Pagination & Tabs ---- */
@@ -1197,7 +1279,7 @@ table.ui-table {
 }
 .brand-text {
   margin-left: var(--s-1);
-  max-width: 132px;
+  max-width: 96px;
   overflow: hidden;
   opacity: 1;
   transform: translateX(0);
@@ -1322,21 +1404,6 @@ table.ui-table {
   flex-shrink: 0;
   padding: var(--s-3);
   border-top: 1px solid var(--line);
-}
-.sidebar-offline-note {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 32px;
-  /* 无图标后仍与导航文字保持同一左轴（x=64）；右侧不留内距以容纳完整文案 */
-  padding: 0 0 0 28px;
-  margin-bottom: var(--s-2);
-  border-radius: var(--r-nav-item);
-  color: var(--fg-muted);
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  cursor: default;
 }
 .sidebar-collapse-btn {
   display: flex;

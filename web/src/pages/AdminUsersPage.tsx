@@ -145,11 +145,13 @@ function AdminUsersInner() {
       <div className="card card-pad-4">
         <div className="table-shell">
           <div className="table-scroll">
-            <table className="ui-table" data-testid="admin-users-table">
+            <table className="ui-table cols-7" data-testid="admin-users-table">
               <thead>
                 <tr>
-                  <th>姓名 / 账号</th>
+                  <th>姓名</th>
+                  <th>登录账号</th>
                   <th>角色权限</th>
+                  <th>所属工作区</th>
                   <th>状态</th>
                   <th>创建时间</th>
                   <th className="col-actions">操作</th>
@@ -157,31 +159,35 @@ function AdminUsersInner() {
               </thead>
               <tbody>
                 {listQuery.isLoading ? (
-                  <SkeletonRows rows={6} cols={5} />
+                  <SkeletonRows rows={6} cols={7} />
                 ) : items.length === 0 ? (
-                  <tr><td colSpan={5}><EmptyState compact title="没有符合条件的用户" /></td></tr>
+                  <tr><td colSpan={7}><EmptyState compact title="没有符合条件的用户" /></td></tr>
                 ) : (
                   items.map((u) => (
                     <tr key={u.id} data-user-row={u.username}>
                       <td>
                         <div style={{ fontWeight: 600 }}>{u.displayName}{u.id === me?.id && <span style={{ marginLeft: 6 }}><Badge kind="primary">我</Badge></span>}<TestBadge show={u.isTest} /></div>
-                        <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{u.username}</div>
                       </td>
+                      <td className="text-mono-num" style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{u.username}</td>
                       <td>
                         {u.isSuperAdmin ? (
                           <Badge kind="primary">超级管理员</Badge>
                         ) : (u.workspaceRoles || []).length === 0 ? (
                           <Badge kind="neutral">未加入工作区</Badge>
+                        ) : (u.workspaceRoles || []).some((r) => r.role === 'workspace_admin') ? (
+                          <Badge kind="primary">管理员</Badge>
                         ) : (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s-1)', alignItems: 'center' }}>
-                            {(u.workspaceRoles || []).some((r) => r.role === 'workspace_admin')
-                              ? <Badge kind="primary">管理员</Badge>
-                              : <Badge kind="neutral">普通成员</Badge>}
-                            <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>
-                              {(u.workspaceRoles || []).map((r) => r.workspaceName).join('、')}
-                              {(u.workspaceRoles || []).length > 2 ? ' 等 ' + (u.workspaceRoles || []).length + ' 个工作区' : ''}
-                            </span>
-                          </div>
+                          <Badge kind="neutral">普通成员</Badge>
+                        )}
+                      </td>
+                      <td style={{ fontSize: 12, color: 'var(--fg-muted)' }}>
+                        {(u.workspaceRoles || []).length === 0 ? (
+                          <span>{u.isSuperAdmin ? '全部工作区（超管）' : '—'}</span>
+                        ) : (
+                          <>
+                            {(u.workspaceRoles || []).map((r) => r.workspaceName).join('、')}
+                            {(u.workspaceRoles || []).length > 2 ? ' 等 ' + (u.workspaceRoles || []).length + ' 个工作区' : ''}
+                          </>
                         )}
                       </td>
                       <td><StatusBadge status={u.isActive ? 'active' : 'disabled'} /></td>
@@ -517,7 +523,7 @@ function UserImportModal({ onClose, onDone }: { onClose: () => void; onDone: () 
             </div>
             <div className="table-shell">
               <div className="table-scroll" style={{ maxHeight: 260 }}>
-                <table className="ui-table">
+                <table className="ui-table cols-7">
                   <thead>
                     <tr><th>行号</th><th>姓名</th><th>账号</th><th>工作区</th><th>角色</th><th>结果</th><th>说明</th></tr>
                   </thead>
@@ -586,7 +592,7 @@ function UserImportModal({ onClose, onDone }: { onClose: () => void; onDone: () 
             {result.credentials.length > 0 && (
               <div className="table-shell" style={{ marginTop: 'var(--s-3)' }}>
                 <div className="table-scroll" style={{ maxHeight: 200 }}>
-                  <table className="ui-table">
+                  <table className="ui-table cols-3">
                     <thead><tr><th>登录名</th><th>姓名</th><th>初始密码</th></tr></thead>
                     <tbody>
                       {result.credentials.slice(0, 50).map((c) => (

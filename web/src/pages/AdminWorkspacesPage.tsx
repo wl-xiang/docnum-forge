@@ -152,15 +152,15 @@ function AdminWorkspacesInner() {
           <h2 className="section-title">工作区列表</h2>
           <div className="table-shell">
             <div className="table-scroll">
-              <table className="ui-table" data-testid="workspaces-table">
+              <table className="ui-table cols-4" data-testid="workspaces-table">
                 <thead>
-                  <tr><th>名称 / 说明</th><th>状态</th><th className="col-actions">操作</th></tr>
+                  <tr><th>名称</th><th>说明</th><th>状态</th><th className="col-actions">操作</th></tr>
                 </thead>
                 <tbody>
                   {wsQuery.isLoading ? (
-                    <SkeletonRows rows={4} cols={3} />
+                    <SkeletonRows rows={4} cols={4} />
                   ) : items.length === 0 ? (
-                    <tr><td colSpan={3}><EmptyState compact title="暂无工作区" description="点击右上角新建第一个工作区。" /></td></tr>
+                    <tr><td colSpan={4}><EmptyState compact title="暂无工作区" description="点击右上角新建第一个工作区。" /></td></tr>
                   ) : (
                     items.map((w) => {
                       const active = w.id === selectedId
@@ -170,8 +170,8 @@ function AdminWorkspacesInner() {
                             <div style={{ fontWeight: active ? 700 : 600, color: active ? 'var(--primary)' : 'var(--fg)' }}>
                               {w.name} {active && <Badge kind="primary">当前选中</Badge>} <TestBadge show={w.isTest} />
                             </div>
-                            <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{w.description || '—'}</div>
                           </td>
+                          <td style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{w.description || '—'}</td>
                           <td><StatusBadge status={w.status} /></td>
                           <td className="col-actions" onClick={(e) => e.stopPropagation()}>
                             <Button size="sm" variant="secondary" onClick={() => setModal({ mode: 'edit', id: w.id, name: w.name, description: w.description })}>编辑</Button>
@@ -268,20 +268,19 @@ function AdminWorkspacesInner() {
               <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 'var(--s-2)' }}>当前成员（{members.length} 人，成员增删改仅超级管理员可操作）</div>
               <div className="table-shell">
                 <div className="table-scroll" style={{ maxHeight: 380 }}>
-                  <table className="ui-table">
+                  <table className="ui-table cols-5">
                     <thead>
-                      <tr><th>成员</th><th>角色</th><th className="col-actions">操作</th></tr>
+                      <tr><th>姓名</th><th>登录账号</th><th>加入时间</th><th>角色</th><th className="col-actions">操作</th></tr>
                     </thead>
                     <tbody>
                       {members.length === 0 ? (
-                        <tr><td colSpan={3}><EmptyState compact title="暂无成员" /></td></tr>
+                        <tr><td colSpan={5}><EmptyState compact title="暂无成员" /></td></tr>
                       ) : (
                         members.map((m) => (
                           <tr key={m.userId}>
-                            <td>
-                              <div style={{ fontWeight: 600 }}>{m.displayName}</div>
-                              <div style={{ fontSize: 11, color: 'var(--fg-muted)' }}>{m.username} · {formatDateTime(m.createdAt).slice(0, 10)}</div>
-                            </td>
+                            <td style={{ fontWeight: 600 }}>{m.displayName}</td>
+                            <td className="text-mono-num" style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{m.username}</td>
+                            <td style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{formatDateTime(m.createdAt).slice(0, 10)}</td>
                             <td>
                               <Select
                                 value={m.role}

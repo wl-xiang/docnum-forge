@@ -71,7 +71,7 @@ export default function WorkspaceMembersPage() {
         <div className="card card-pad-4">
 <div className="table-shell">
   <div className="table-scroll">
-    <table className="ui-table" data-testid="members-table">
+    <table className="ui-table cols-5" data-testid="members-table">
       <thead>
         <tr>
           <th>姓名</th>

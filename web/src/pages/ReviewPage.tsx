@@ -240,7 +240,7 @@ function ReviewInner() {
       <div className="card card-pad-4" data-dense={items.length > 50 ? 'true' : 'false'}>
         <div className="table-shell">
           <div className="table-scroll">
-            <table className="ui-table" data-testid="review-table">
+            <table className="ui-table cols-8 freeze-col-2" data-testid="review-table">
               <thead>
                 <tr>
                   <th className="col-check" style={{ width: 44 }}>
@@ -253,6 +253,7 @@ function ReviewInner() {
                   </th>
                   <th>完整文号</th>
                   <th>发文标题</th>
+                  <th>模板</th>
                   <th>申请人</th>
                   <th>申请时间</th>
                   <th>状态</th>
@@ -261,10 +262,10 @@ function ReviewInner() {
               </thead>
               <tbody>
                 {listQuery.isLoading ? (
-                  <SkeletonRows rows={6} cols={7} />
+                  <SkeletonRows rows={6} cols={8} />
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={7}>
+                    <td colSpan={8}>
                       <EmptyState compact title="当前分类下暂无申请记录" description={tab === 'pending' ? '所有待审核申请均已处理完毕。' : '切换其他状态标签查看更多申请。'} />
                     </td>
                   </tr>
@@ -285,8 +286,8 @@ function ReviewInner() {
                         <td style={{ maxWidth: 260 }}>
                           <Tooltip label={app.title} placement="bottom" delay={320}><div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.title}</div></Tooltip>
                           <TestBadge show={app.isTest} />
-                          <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{app.template.name}</div>
                         </td>
+                        <td>{app.template.name}</td>
                         <td style={{ whiteSpace: 'nowrap' }}>
                           {app.applicantName}
                           {isSelf && (
@@ -381,14 +382,16 @@ function ReviewInner() {
           <>
             <Alert tone="warning">成功 {batchResult.succeeded} 条，失败 {batchResult.failed} 条。以下失败项未被修改，原因如下：</Alert>
             <div className="table-shell" style={{ marginTop: 'var(--s-3)' }}>
-              <table className="ui-table">
-                <thead><tr><th>申请 ID</th><th>原因</th></tr></thead>
-                <tbody>
-                  {batchResult.results.filter((r) => !r.ok).map((r) => (
-                    <tr key={r.id}><td>#{r.id}</td><td>{r.message}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="table-scroll">
+                <table className="ui-table cols-2">
+                  <thead><tr><th>申请 ID</th><th>原因</th></tr></thead>
+                  <tbody>
+                    {batchResult.results.filter((r) => !r.ok).map((r) => (
+                      <tr key={r.id}><td>#{r.id}</td><td>{r.message}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </>
         )}

@@ -125,9 +125,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-offline-note" aria-label="离线内网 · Chrome 84+">
-            <span className="nav-label">离线内网 · Chrome 84+</span>
-          </div>
           <button
             type="button"
             className="sidebar-collapse-btn"

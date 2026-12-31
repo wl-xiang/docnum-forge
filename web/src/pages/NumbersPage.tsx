@@ -77,12 +77,14 @@ function NumbersInner() {
             <h2 className="section-title">各模板号池明细</h2>
             <div className="table-shell">
               <div className="table-scroll">
-                <table className="ui-table" data-testid="pool-table">
+                <table className="ui-table cols-9" data-testid="pool-table">
                   <thead>
                     <tr>
-                      <th>模板 / 状态</th>
+                      <th>模板</th>
+                      <th>状态</th>
                       <th>新号游标</th>
                       <th>已分配</th>
+                      <th>其中断档占位</th>
                       <th>占用中</th>
                       <th>回池可用</th>
                       <th>前 20 个回池可用号</th>
@@ -92,7 +94,7 @@ function NumbersInner() {
                   <tbody>
                     {stats.length === 0 ? (
                       <tr>
-                        <td colSpan={7}>
+                        <td colSpan={9}>
                           <EmptyState compact title="当前工作区暂无模板号池数据" description="创建模板后将自动生成号池记录。" />
                         </td>
                       </tr>
@@ -101,16 +103,14 @@ function NumbersInner() {
                         <tr key={s.templateId} data-pool-tpl={s.templateId}>
                           <td>
                             <div style={{ fontWeight: 600 }}>{s.templateName}</div>
-                            <div style={{ marginTop: 'var(--s-1)' }}><StatusBadge status={s.status} /></div>
                           </td>
+                          <td><StatusBadge status={s.status} /></td>
                           <td>
                             <div className="text-mono-num" style={{ fontSize: 18, fontWeight: 700, color: 'var(--primary)' }}>{s.nextNumber}</div>
                             <div style={{ fontSize: 11, color: 'var(--fg-muted)' }}>下一个新号（未回池时）</div>
                           </td>
-                          <td>
-                            <span className="text-mono-num">{s.allocatedCount}</span>
-                            {s.placeholderCount > 0 && <div style={{ fontSize: 11, color: 'var(--fg-muted)' }}>含占位 {s.placeholderCount}</div>}
-                          </td>
+                          <td><span className="text-mono-num">{s.allocatedCount}</span></td>
+                          <td><span className="text-mono-num">{s.placeholderCount || 0}</span></td>
                           <td><span className="text-mono-num">{s.reservedCount}</span></td>
                           <td>
                             <Badge kind={s.availableCount > 0 ? 'success' : 'neutral'}>{s.availableCount}</Badge>

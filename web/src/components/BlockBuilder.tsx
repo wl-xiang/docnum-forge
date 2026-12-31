@@ -11,11 +11,12 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Block } from '../lib/types'
-import { renderBlocks, renderPreviewString, validateBlocks } from '../lib/blocks'
+import { renderBlocks, validateBlocks } from '../lib/blocks'
 import { uuidV4 } from '../lib/uuid'
 import { Alert, Badge, Button, Switch } from './ui'
 import { Icon } from './icons'
 import { Tooltip } from './Tooltip'
+import { DocNumberPattern } from './DocNumberPattern'
 
 interface KeyedBlock {
   key: string
@@ -162,7 +163,6 @@ export function BlockBuilder({
   const numberCount = blocks.filter((b) => b.type === 'number').length
   const effectivePad = padEnabled ? padWidth || 3 : 0
   const sampleRender = renderBlocks(blocks, sampleNum || 34, effectivePad)
-  const questionRender = renderPreviewString(blocks, effectivePad > 0 ? '0'.repeat(Math.max(0, effectivePad - 1)) + '?' : '?')
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event
@@ -328,7 +328,9 @@ export function BlockBuilder({
           </label>
         </div>
         <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--primary)', marginTop: 'var(--s-2)', wordBreak: 'break-all' }} data-testid="builder-preview-text">{sampleRender}</div>
-        <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginTop: 'var(--s-1)' }}>占位示意：{questionRender}</div>
+        <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginTop: 'var(--s-1)' }}>
+          占位示意：<DocNumberPattern blocks={blocks} />
+        </div>
         {errors.length > 0 ? (
           <ul style={{ margin: 'var(--s-2) 0 0', paddingLeft: 'var(--s-5)', color: 'var(--danger)', fontSize: 12 }}>
             {errors.map((er, i) => (

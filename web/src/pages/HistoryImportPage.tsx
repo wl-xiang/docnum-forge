@@ -316,7 +316,7 @@ function HistoryImportInner() {
 
           <div className="table-shell">
             <div className="table-scroll" style={{ maxHeight: 420 }}>
-              <table className="ui-table" data-testid="history-preview-table">
+              <table className="ui-table cols-9" data-testid="history-preview-table">
                 <thead>
                   <tr>
                     <th>Excel 行号</th>
@@ -427,7 +427,7 @@ function HistoryImportInner() {
         </div>
       )}
       {previewMut.isPending && (
-        <div className="card card-padded"><div className="table-shell"><table className="ui-table"><tbody><SkeletonRows rows={3} cols={6} /></tbody></table></div></div>
+        <div className="card card-padded"><div className="table-shell"><div className="table-scroll"><table className="ui-table cols-9"><tbody><SkeletonRows rows={3} cols={9} /></tbody></table></div></div></div>
       )}
     </div>
   )

@@ -220,23 +220,26 @@ function TemplatesInner() {
       <div className="card card-pad-4">
         <div className="table-shell">
           <div className="table-scroll">
-            <table className="ui-table" data-testid="templates-table">
+            <table className="ui-table cols-9" data-testid="templates-table">
               <thead>
                 <tr>
                   <th>模板名称</th>
+                  <th>模板 ID</th>
+                  <th>块数</th>
                   <th>格式样例</th>
                   <th>块结构</th>
-                  <th>补零 / 上限</th>
+                  <th>补零位数</th>
+                  <th>序号上限</th>
                   <th>状态</th>
                   <th className="col-actions">操作</th>
                 </tr>
               </thead>
               <tbody>
                 {listQuery.isLoading ? (
-                  <SkeletonRows rows={4} cols={6} />
+                  <SkeletonRows rows={4} cols={9} />
                 ) : shown.length === 0 ? (
                   <tr>
-                    <td colSpan={6}>
+                    <td colSpan={9}>
                       <EmptyState
                         compact
                         title={tab === 'active' ? '暂无在用模板' : '归档区为空'}
@@ -249,8 +252,9 @@ function TemplatesInner() {
                     <tr key={t.id} data-tpl-row={t.id}>
                       <td>
                         <div style={{ fontWeight: 600 }}>{t.name} <TestBadge show={t.isTest} /></div>
-                        <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>ID {t.id} · {t.blocks.length} 个块</div>
                       </td>
+                      <td className="text-mono-num" style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{t.id}</td>
+                      <td style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{t.blocks.length} 个</td>
                       <td>
                         <span className="text-mono-num" style={{ fontWeight: 600, color: 'var(--primary)', fontSize: 14 }}>{t.sample}</span>
                       </td>
@@ -264,9 +268,8 @@ function TemplatesInner() {
                           {t.blocks.length > 6 && <Badge kind="neutral">+{t.blocks.length - 6}</Badge>}
                         </div>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        {t.padWidth > 0 ? '补零 ' + t.padWidth + ' 位' : '不补零'} / {t.maxNumber > 0 ? t.maxNumber : '不限'}
-                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{t.padWidth > 0 ? t.padWidth + ' 位' : '不补零'}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{t.maxNumber > 0 ? t.maxNumber : '不限'}</td>
                       <td><StatusBadge status={t.status} /></td>
                       <td className="col-actions">
                         <Button size="sm" variant="secondary" onClick={() => { setEditor({ mode: 'edit', id: t.id, name: t.name, blocks: t.blocks.map((b) => ({ ...b })), padWidth: t.padWidth, maxNumber: t.maxNumber, highlightYear: false }); setEditorErr('') }}>

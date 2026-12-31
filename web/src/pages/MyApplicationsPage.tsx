@@ -164,24 +164,26 @@ export default function MyApplicationsPage() {
       <div className="card card-pad-4" data-dense={items.length > 50 ? 'true' : 'false'}>
         <div className="table-shell">
           <div className="table-scroll">
-            <table className="ui-table" data-testid="my-table">
+            <table className="ui-table cols-9" data-testid="my-table">
               <thead>
                 <tr>
                   <th>完整文号</th>
-                  <th>模板 / 序号</th>
+                  <th>模板</th>
+                  <th>序号</th>
                   <th>发文标题</th>
                   <th>申请时间</th>
-                  <th>审核人 / 意见</th>
+                  <th>审核人</th>
+                  <th>审核意见</th>
                   <th>状态</th>
                   <th className="col-actions">操作</th>
                 </tr>
               </thead>
               <tbody>
                 {listQuery.isLoading ? (
-                  <SkeletonRows rows={6} cols={7} />
+                  <SkeletonRows rows={6} cols={9} />
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={7}>
+                    <td colSpan={9}>
                       <EmptyState
                         compact
                         title="暂无符合条件的申请记录"
@@ -197,22 +199,20 @@ export default function MyApplicationsPage() {
                         <div style={{ fontWeight: 600, color: 'var(--fg)', whiteSpace: 'nowrap' }}>{app.display}</div>
                         {app.isImported && <Badge kind="neutral">历史导入</Badge>}
                       </td>
-                      <td>
-                        <div>{app.template.name}</div>
-                        <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>序号 {app.number}</div>
-                      </td>
+                      <td>{app.template.name}</td>
+                      <td><span className="text-mono-num">{app.number}</span></td>
                       <td style={{ maxWidth: 280 }}>
                         <Tooltip label={app.title} placement="bottom" delay={320}><div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.title}</div></Tooltip>
                         <TestBadge show={app.isTest} />
                         {app.remark && <div style={{ fontSize: 12, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>备注：{app.remark}</div>}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(app.appliedAt)}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {app.reviewerName || <span style={{ color: 'var(--fg-muted)' }}>—</span>}
+                      </td>
                       <td style={{ maxWidth: 200 }}>
-                        {app.reviewerName ? (
-                          <>
-                            <div>{app.reviewerName}</div>
-                            {app.reviewComment && <Tooltip label={app.reviewComment} placement="bottom" delay={320}><div style={{ fontSize: 12, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.reviewComment}</div></Tooltip>}
-                          </>
+                        {app.reviewComment ? (
+                          <Tooltip label={app.reviewComment} placement="bottom" delay={320}><div style={{ fontSize: 12, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.reviewComment}</div></Tooltip>
                         ) : (
                           <span style={{ color: 'var(--fg-muted)' }}>—</span>
                         )}

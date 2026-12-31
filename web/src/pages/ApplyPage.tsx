@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, copyText } from '../lib/api'
 import type { Application, Page, Template } from '../lib/types'
 import { useAuth } from '../lib/auth'
-import { renderPreviewString } from '../lib/blocks'
+import { DocNumberPattern } from '../components/DocNumberPattern'
 import { submitWithIdempotency, ConfirmUncertainError } from '../lib/idempotency'
 import { uuidV4 } from '../lib/uuid'
 import { validateApplicationTitle, validateRemark } from '../lib/validate'
@@ -75,9 +75,6 @@ export default function ApplyPage() {
   }, [wsId])
 
   const selectedTpl = activeTemplates.filter((t) => t.id === templateId)[0] || null
-  const previewPlaceholder = selectedTpl
-    ? renderPreviewString(selectedTpl.blocks, selectedTpl.padWidth > 0 ? '0'.repeat(selectedTpl.padWidth) : '?')
-    : ''
 
   const executeSubmit = async () => {
     if (submittingRef.current) return
@@ -422,7 +419,7 @@ export default function ApplyPage() {
               <>
                 <div className="inner-surface" style={{ padding: 'var(--s-6)', borderColor: 'var(--line-strong)', textAlign: 'center' }}>
                   <div data-testid="apply-preview" className="text-mono-num" style={{ fontSize: 22, fontWeight: 700, color: 'var(--fg)', letterSpacing: 0.5, wordBreak: 'break-all' }}>
-                    {previewPlaceholder}
+                    <DocNumberPattern blocks={selectedTpl.blocks} />
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginTop: 'var(--s-2)' }}>序号由系统实时分配（示例样式：{selectedTpl.sample}）</div>
                 </div>
