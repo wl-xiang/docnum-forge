@@ -265,25 +265,25 @@ func TestHistoryImportValidationRulesAndSparsePlaceholder(t *testing.T) {
 	e := newTestEnv(t, false)
 	ws := e.makeWS(t, "办公室")
 	access := e.accessFor(t, e.admin, ws.ID)
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 
 	_ = e.makeUser(t, "lisi", "李四", false)
 	// Case-insensitive account lookup in import: applicant account must exist; applicant name is free text.
 	t.Run("7列规则与交叉核对", func(t *testing.T) {
 		data := [][]string{
-			{"", "湘公〔2026〕10号", "标题", "张三", "", "2026-01-01", "2026-01-02"},             // 0 序号空
-			{"0", "湘公〔2026〕1号", "标题", "张三", "", "2026-01-01", "2026-01-02"},             // 1 序号0非法
-			{"1000000", "湘公〔2026〕1000000号", "标题", "张三", "", "2026-01-01", "2026-01-02"}, // 2 超上限
-			{"3.5", "湘公〔2026〕3号", "标题", "张三", "", "2026-01-01", "2026-01-02"},           // 3 非整数
-			{"10", "湘公〔2025〕10号", "标题", "张三", "", "2026-01-01", "2026-01-02"},           // 4 完整文号不符（年份不对）
-			{"11", "湘公〔2026〕11号", "", "张三", "", "2026-01-01", "2026-01-02"},             // 5 标题空
-			{"12", "湘公〔2026〕12号", "标题", "", "", "2026-01-01", "2026-01-02"},             // 6 申请人名称空
-			{"13", "湘公〔2026〕13号", "标题", "张三", "ghost_user", "2026-01-01", "2026-01-02"}, // 7 申请人账号不存在
-			{"14", "湘公〔2026〕14号", "标题", "张三", "LISI", "2026-01-01", "2026-01-02"},       // 8 合法（账号忽略大小写）
-			{"15", "湘公〔2026〕15号", "标题", "张三", "", "abc", "2026-01-02"},                  // 9 申请时间格式错
-			{"16", "湘公〔2026〕16号", "标题", "张三", "", "2026-01-05", "2026-01-02"},           // 10 批准时间早于申请时间
+			{"", "粤公〔2026〕10号", "标题", "张三", "", "2026-01-01", "2026-01-02"},             // 0 序号空
+			{"0", "粤公〔2026〕1号", "标题", "张三", "", "2026-01-01", "2026-01-02"},             // 1 序号0非法
+			{"1000000", "粤公〔2026〕1000000号", "标题", "张三", "", "2026-01-01", "2026-01-02"}, // 2 超上限
+			{"3.5", "粤公〔2026〕3号", "标题", "张三", "", "2026-01-01", "2026-01-02"},           // 3 非整数
+			{"10", "粤公〔2025〕10号", "标题", "张三", "", "2026-01-01", "2026-01-02"},           // 4 完整文号不符（年份不对）
+			{"11", "粤公〔2026〕11号", "", "张三", "", "2026-01-01", "2026-01-02"},             // 5 标题空
+			{"12", "粤公〔2026〕12号", "标题", "", "", "2026-01-01", "2026-01-02"},             // 6 申请人名称空
+			{"13", "粤公〔2026〕13号", "标题", "张三", "ghost_user", "2026-01-01", "2026-01-02"}, // 7 申请人账号不存在
+			{"14", "粤公〔2026〕14号", "标题", "张三", "LISI", "2026-01-01", "2026-01-02"},       // 8 合法（账号忽略大小写）
+			{"15", "粤公〔2026〕15号", "标题", "张三", "", "abc", "2026-01-02"},                  // 9 申请时间格式错
+			{"16", "粤公〔2026〕16号", "标题", "张三", "", "2026-01-05", "2026-01-02"},           // 10 批准时间早于申请时间
 			{"20", "", "文件内重复甲", "张三", "", "2026-01-01", "2026-01-02"},                  // 11 文件内序号重复
-			{"20", "湘公〔2026〕20号", "文件内重复乙", "张三", "", "2026-01-01", "2026-01-02"},       // 12 文件内序号重复
+			{"20", "粤公〔2026〕20号", "文件内重复乙", "张三", "", "2026-01-01", "2026-01-02"},       // 12 文件内序号重复
 		}
 		xb := xlsxFromRows(t, excel.HistSheetName, excel.HistHeaders, data)
 		p, ae := e.s.PreviewHistoryImport(e.ctx, e.admin, access, tpl.ID, bytes.NewReader(xb))
@@ -295,7 +295,7 @@ func TestHistoryImportValidationRulesAndSparsePlaceholder(t *testing.T) {
 			1:  {"序号"},
 			2:  {"序号"},
 			3:  {"序号"},
-			4:  {"完整文号", "湘公〔2026〕10号"},
+			4:  {"完整文号", "粤公〔2026〕10号"},
 			5:  {"发文标题"},
 			6:  {"申请人名称"},
 			7:  {"申请人账号"},
@@ -345,8 +345,8 @@ func TestHistoryImportValidationRulesAndSparsePlaceholder(t *testing.T) {
 	t.Run("稀疏导入断档占位与补录与回池冲突", func(t *testing.T) {
 		// Build a clean 2-row file with seq 10 and seq 20.
 		buf := xlsxFromRows(t, excel.HistSheetName, excel.HistHeaders, [][]string{
-			{"10", "湘公〔2026〕10号", "历史第10号公文", "王五", "", "2025-12-01 08:00:00", "2025-12-02 09:00:00"},
-			{"20", "湘公〔2026〕20号", "历史第20号公文", "王五", "", "2025-12-01 08:00:00", "2025-12-02 09:00:00"},
+			{"10", "粤公〔2026〕10号", "历史第10号公文", "王五", "", "2025-12-01 08:00:00", "2025-12-02 09:00:00"},
+			{"20", "粤公〔2026〕20号", "历史第20号公文", "王五", "", "2025-12-01 08:00:00", "2025-12-02 09:00:00"},
 		})
 
 		p, ae := e.s.PreviewHistoryImport(e.ctx, e.admin, access, tpl.ID, bytes.NewReader(buf))
@@ -396,10 +396,10 @@ func TestHistoryImportValidationRulesAndSparsePlaceholder(t *testing.T) {
 
 		// Try importing {21 (available 回池号), 22 (pending reserved 号), 23 (allocated 真实已分配号), 5 (placeholder 补录允许)}:
 		data := [][]string{
-			{"21", "湘公〔2026〕21号", "覆盖回池号测试", "赵六", "", "2025-11-01", "2025-11-02"},
-			{"22", "湘公〔2026〕22号", "覆盖pending号测试", "赵六", "", "2025-11-01", "2025-11-02"},
-			{"23", "湘公〔2026〕23号", "覆盖已分配号测试", "赵六", "", "2025-11-01", "2025-11-02"},
-			{"5", "湘公〔2026〕5号", "补录第5号历史公文", "孙七", "", "2025-11-01", "2025-11-02"},
+			{"21", "粤公〔2026〕21号", "覆盖回池号测试", "赵六", "", "2025-11-01", "2025-11-02"},
+			{"22", "粤公〔2026〕22号", "覆盖pending号测试", "赵六", "", "2025-11-01", "2025-11-02"},
+			{"23", "粤公〔2026〕23号", "覆盖已分配号测试", "赵六", "", "2025-11-01", "2025-11-02"},
+			{"5", "粤公〔2026〕5号", "补录第5号历史公文", "孙七", "", "2025-11-01", "2025-11-02"},
 		}
 		p3, ae := e.s.PreviewHistoryImport(e.ctx, e.admin, access, tpl.ID, bytes.NewReader(xlsxFromRows(t, excel.HistSheetName, excel.HistHeaders, data)))
 		if ae != nil {
@@ -477,7 +477,7 @@ func TestSelfReviewFlagAndWorkspacePermissions(t *testing.T) {
 	}
 
 	adminAccess := e.accessFor(t, e.admin, ws.ID)
-	tpl := e.makeTemplate(t, adminAccess, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, adminAccess, "粤公〔2026〕★号")
 
 	// Workspace admin applies for self and approves own pending application -> allowed, self_review=true in audit.
 	app, ae := e.s.Apply(e.ctx, wsAdmin, wsAdminAccess, service.ApplyInput{TemplateID: tpl.ID, Title: "办公室年度工作计划", Remark: ""}, "self-1")
@@ -523,9 +523,9 @@ func TestSelfReviewFlagAndWorkspacePermissions(t *testing.T) {
 	if ae != nil || !cl.HighlightYear || !strings.Contains(cl.Template.Name, "副本") {
 		t.Fatalf("CloneTemplate mismatch: %+v ae=%v", cl, ae)
 	}
-	newName := "湘发〔2026〕□号"
+	newName := "粤发〔2026〕★号"
 	cl2, ae := e.s.UpdateTemplate(e.ctx, wsAdmin, wsAdminAccess, cl.Template.ID, service.TemplateInput{
-		Name: newName, Blocks: []model.Block{{Type: "text", Value: "湘发〔"}, {Type: "year", Value: "2027"}, {Type: "text", Value: "〕"}, {Type: "number"}, {Type: "text", Value: "号"}}, PadWidth: 0,
+		Name: newName, Blocks: []model.Block{{Type: "text", Value: "粤发〔"}, {Type: "year", Value: "2027"}, {Type: "text", Value: "〕"}, {Type: "number"}, {Type: "text", Value: "号"}}, PadWidth: 0,
 	})
 	if ae != nil || !strings.Contains(cl2.Sample, "2027") {
 		t.Fatalf("UpdateTemplate with year 2027 failed: %+v ae=%v", cl2, ae)
@@ -595,7 +595,7 @@ func TestExport11ColsAndStreamingPerformance(t *testing.T) {
 	e := newTestEnv(t, false)
 	ws := e.makeWS(t, "办公室")
 	access := e.accessFor(t, e.admin, ws.ID)
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 
 	// Create exactly 10000 applications via real flows (2 history imports of 4999 + 2 online applies).
 	seq := 1000
@@ -677,7 +677,7 @@ func TestAuditCleanupArchiveBeforeDeleteAndBackupRestore(t *testing.T) {
 	e := newTestEnv(t, false)
 	ws := e.makeWS(t, "办公室")
 	access := e.accessFor(t, e.admin, ws.ID)
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 	_, _ = e.s.Apply(e.ctx, e.admin, access, service.ApplyInput{TemplateID: tpl.ID, Title: "备份恢复验证公文"}, "bk-1")
 
 	// Insert old audit record (created_at = 900 days ago) and a fresh one.

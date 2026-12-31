@@ -110,7 +110,7 @@ try {
   const ws = (await api(inst, tok, 'POST', '/workspaces', { name: '办公室', description: '间距审计用工作区' })).data
   const u = (await api(inst, tok, 'POST', '/users', { username: 'limin', displayName: '李敏', password: PASSWORD })).data
   await api(inst, tok, 'POST', '/workspaces/' + ws.id + '/members', { userId: u.id, role: 'workspace_admin' })
-  await api(inst, tok, 'POST', '/templates', { name: '办公室发文', blocks: [{ type: 'text', value: '湘公〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 }, { workspaceId: ws.id })
+  await api(inst, tok, 'POST', '/workspaces/' + ws.id + '/templates', { name: '办公室发文', blocks: [{ type: 'text', value: '粤公〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 })
 
   const launched = await launchChrome84(['--force-color-profile=srgb'])
   browser = launched.browser

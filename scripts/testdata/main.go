@@ -154,7 +154,7 @@ func main() {
 	outDir := flag.String("out", "artifacts/testdata", "output directory")
 	wsName := flag.String("ws", "办公室", "target workspace name")
 	existing := flag.String("existing", "admin", "an existing username in system")
-	prefix := flag.String("prefix", "湘公〔2024〕", "rendered prefix for history display")
+	prefix := flag.String("prefix", "粤公〔2024〕", "rendered prefix for history display")
 	suffix := flag.String("suffix", "号", "rendered suffix for history display")
 	flag.Parse()
 

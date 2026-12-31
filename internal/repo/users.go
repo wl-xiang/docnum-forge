@@ -54,6 +54,36 @@ type UserFilter struct {
 	PageSize     int
 }
 
+// ListUserWorkspaceRoles 批量取回一批账号在各工作区中的角色（供用户管理列表展示真实角色权限）。
+func ListUserWorkspaceRoles(ctx context.Context, q db.Querier, userIDs []int64) (map[int64][]model.UserWorkspaceRole, error) {
+	out := map[int64][]model.UserWorkspaceRole{}
+	if len(userIDs) == 0 {
+		return out, nil
+	}
+	ph := strings.TrimRight(strings.Repeat("?,", len(userIDs)), ",")
+	args := make([]any, 0, len(userIDs))
+	for _, id := range userIDs {
+		args = append(args, id)
+	}
+	rows, err := q.QueryContext(ctx, `SELECT m.user_id, m.workspace_id, w.name, m.role
+		FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
+		WHERE m.user_id IN (`+ph+`)
+		ORDER BY w.name ASC`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var uid, wid int64
+		var name, role string
+		if err := rows.Scan(&uid, &wid, &name, &role); err != nil {
+			return nil, err
+		}
+		out[uid] = append(out[uid], model.UserWorkspaceRole{WorkspaceID: wid, WorkspaceName: name, Role: role})
+	}
+	return out, rows.Err()
+}
+
 func ListUsers(ctx context.Context, q db.Querier, f UserFilter) ([]model.User, int64, error) {
 	var where []string
 	var args []any

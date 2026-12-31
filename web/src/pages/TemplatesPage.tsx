@@ -310,7 +310,7 @@ function TemplatesInner() {
               required
               value={editor.name}
               onChange={(e) => setEditor({ ...editor, name: e.target.value })}
-              placeholder="例如：湘政办发文字号、部门发文字号"
+              placeholder="例如：粤政办发文字号、部门发文字号"
               data-testid="template-name-input"
             />
             <BlockBuilder

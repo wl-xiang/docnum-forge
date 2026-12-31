@@ -25,14 +25,14 @@ describe('submitWithIdempotency（15 秒超时进入确认且同 key 回放）',
           // Never resolves before timeout -> runAttempt timer rejects with RequestTimeoutError.
           return new Promise<string>(() => {})
         }
-        return Promise.resolve('湘公〔2024〕1号')
+        return Promise.resolve('粤公〔2024〕1号')
       },
     })
 
     await vi.advanceTimersByTimeAsync(15000)
     const result = await promise
 
-    expect(result).toBe('湘公〔2024〕1号')
+    expect(result).toBe('粤公〔2024〕1号')
     expect(keysSeen).toEqual([key, key]) // never minted a new key
     expect(confirmingStates).toEqual([1])
   })

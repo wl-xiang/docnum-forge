@@ -106,7 +106,7 @@ func (e *testEnv) makeTemplate(t *testing.T, access *model.WorkspaceAccess, name
 	t.Helper()
 	tpl, ae := e.s.CreateTemplate(e.ctx, e.admin, access, service.TemplateInput{
 		Name:      name,
-		Blocks:    []model.Block{{Type: "text", Value: "湘公〔"}, {Type: "year", Value: "2026"}, {Type: "text", Value: "〕"}, {Type: "number"}, {Type: "text", Value: "号"}},
+		Blocks:    []model.Block{{Type: "text", Value: "粤公〔"}, {Type: "year", Value: "2026"}, {Type: "text", Value: "〕"}, {Type: "number"}, {Type: "text", Value: "号"}},
 		PadWidth:  0,
 		MaxNumber: 0,
 	})
@@ -167,7 +167,7 @@ func percentile(durs []time.Duration, p float64) time.Duration {
 func TestT1_Concurrent30AllSuccessZeroDuplicate(t *testing.T) {
 	e := newTestEnv(t, false)
 	access := e.accessFor(t, e.admin, e.makeWS(t, "办公室").ID)
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 
 	const n = 30
 	var wg sync.WaitGroup
@@ -207,7 +207,7 @@ func TestT1_Concurrent30AllSuccessZeroDuplicate(t *testing.T) {
 			t.Fatalf("duplicate number %d", results[i].Number)
 		}
 		seen[results[i].Number] = true
-		if results[i].Display != fmt.Sprintf("湘公〔2026〕%d号", results[i].Number) {
+		if results[i].Display != fmt.Sprintf("粤公〔2026〕%d号", results[i].Number) {
 			t.Fatalf("unexpected display %q for number %d", results[i].Display, results[i].Number)
 		}
 	}
@@ -234,7 +234,7 @@ func TestT1_Concurrent30AllSuccessZeroDuplicate(t *testing.T) {
 func TestT2_Concurrent100(t *testing.T) {
 	e := newTestEnv(t, false)
 	access := e.accessFor(t, e.admin, e.makeWS(t, "办公室").ID)
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 
 	const n = 100
 	var wg sync.WaitGroup
@@ -291,7 +291,7 @@ func TestT3_ReturnPoolMinOrder(t *testing.T) {
 	e.addMember(t, ws.ID, u, model.RoleMember)
 	uAccess := e.accessFor(t, u, ws.ID)
 	adminAccess := e.accessFor(t, e.admin, ws.ID)
-	tpl := e.makeTemplate(t, adminAccess, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, adminAccess, "粤公〔2026〕★号")
 
 	// Allocate 1..100, approve some to make them allocated, then return 3 (cancel), 17 (reject), 42 (void after approve).
 	apps := make(map[int64]*model.Application, 100)
@@ -348,7 +348,7 @@ func TestT4_TakeAndPoolMixed1000(t *testing.T) {
 		e.addMember(t, access.Workspace.ID, u, model.RoleMember)
 		users = append(users, u)
 	}
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 
 	// Phase A: sequential deterministic 1000 mixed operations with exact status transitions.
 	var pending []*model.Application
@@ -484,8 +484,8 @@ func TestCrashHelperProcess(t *testing.T) {
 	}
 	acc := &model.WorkspaceAccess{Workspace: *ws, Role: model.RoleSuperAdmin, IsAdmin: true}
 	tpl, ae := s.CreateTemplate(ctx, admin, acc, service.TemplateInput{
-		Name:   "湘公〔2026〕□号",
-		Blocks: []model.Block{{Type: "text", Value: "湘公〔"}, {Type: "year", Value: "2026"}, {Type: "text", Value: "〕"}, {Type: "number"}, {Type: "text", Value: "号"}},
+		Name:   "粤公〔2026〕★号",
+		Blocks: []model.Block{{Type: "text", Value: "粤公〔"}, {Type: "year", Value: "2026"}, {Type: "text", Value: "〕"}, {Type: "number"}, {Type: "text", Value: "号"}},
 	})
 	if ae != nil {
 		panic(ae.Message)
@@ -618,7 +618,7 @@ func TestT7_Kill9RestartRecovery(t *testing.T) {
 func TestT5_HistoryImport1000WithConcurrentApply(t *testing.T) {
 	e := newTestEnv(t, false)
 	access := e.accessFor(t, e.admin, e.makeWS(t, "办公室").ID)
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 
 	// Pre-issue 20 online numbers so nextNumber = 21.
 	for i := 0; i < 20; i++ {
@@ -721,7 +721,7 @@ func min3(a, b int) int {
 func TestT6_SameIdempotencyKey10Concurrent(t *testing.T) {
 	e := newTestEnv(t, false)
 	access := e.accessFor(t, e.admin, e.makeWS(t, "办公室").ID)
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 
 	const n = 10
 	var wg sync.WaitGroup
@@ -774,7 +774,7 @@ func TestT8_ReviewAfterCancelReturns409(t *testing.T) {
 	e.addMember(t, ws.ID, u, model.RoleMember)
 	uAccess := e.accessFor(t, u, ws.ID)
 	adminAccess := e.accessFor(t, e.admin, ws.ID)
-	tpl := e.makeTemplate(t, adminAccess, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, adminAccess, "粤公〔2026〕★号")
 
 	app, ae := e.s.Apply(e.ctx, u, uAccess, service.ApplyInput{TemplateID: tpl.ID, Title: "待撤销的公文申请"}, "t8-1")
 	if ae != nil {
@@ -813,7 +813,7 @@ func TestT9_ArchiveWithPendingRejected(t *testing.T) {
 	e := newTestEnv(t, false)
 	ws := e.makeWS(t, "办公室")
 	access := e.accessFor(t, e.admin, ws.ID)
-	tpl := e.makeTemplate(t, access, "湘公〔2026〕□号")
+	tpl := e.makeTemplate(t, access, "粤公〔2026〕★号")
 
 	a1, _ := e.s.Apply(e.ctx, e.admin, access, service.ApplyInput{TemplateID: tpl.ID, Title: "第一条待审"}, "t9-1")
 	_, _ = e.s.Apply(e.ctx, e.admin, access, service.ApplyInput{TemplateID: tpl.ID, Title: "第二条待审"}, "t9-2")
@@ -885,7 +885,7 @@ func TestT10_CrossWorkspaceIsolation(t *testing.T) {
 	}
 
 	accessA := e.accessFor(t, userA, wsA.ID)
-	tplA := e.makeTemplate(t, e.accessFor(t, e.admin, wsA.ID), "湘公〔2026〕□号")
+	tplA := e.makeTemplate(t, e.accessFor(t, e.admin, wsA.ID), "粤公〔2026〕★号")
 	appA, _ := e.s.Apply(e.ctx, userA, accessA, service.ApplyInput{TemplateID: tplA.ID, Title: "甲用户的申请"}, "t10-a1")
 
 	// Colleague in same workspace but non-admin cannot read/cancel userA's application -> 404.

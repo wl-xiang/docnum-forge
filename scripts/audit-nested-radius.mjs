@@ -121,7 +121,7 @@ try {
   const s = await api(inst, '', 'POST', '/setup', { token: inst.setupToken, username: 'admin', displayName: '系统管理员', password: PASSWORD })
   const tok = s.data.token
   const ws = (await api(inst, tok, 'POST', '/workspaces', { name: '审计办公室', description: '嵌套圆角审计用工作区' })).data
-  await api(inst, tok, 'POST', '/templates', { name: '审计模板', blocks: [{ type: 'text', value: '审〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 }, { workspaceId: ws.id })
+  await api(inst, tok, 'POST', '/workspaces/' + ws.id + '/templates', { name: '审计模板', blocks: [{ type: 'text', value: '审〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 })
 
   const launched = await launchChrome84(['--force-color-profile=srgb'])
   browser = launched.browser

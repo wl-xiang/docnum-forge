@@ -94,7 +94,7 @@ function SortableBlockChip({
           style={{ height: 32, minHeight: 32, fontSize: 13, flex: 1, minWidth: 100 }}
           value={b.value || ''}
           maxLength={100}
-          placeholder="输入文字，如：湘公〔 或 〕、号"
+          placeholder="输入文字，如：粤公〔 或 〕、号"
           aria-label={'第 ' + (index + 1) + ' 个文本块内容'}
           data-block-input={index}
           onChange={(e) => onUpdate(item.key, { value: e.target.value })}
@@ -248,7 +248,7 @@ export function BlockBuilder({
           <div className="builder-canvas" style={{ padding: 'var(--s-3)' }} data-testid="block-list">
             {items.length === 0 ? (
               <div style={{ padding: 'var(--s-4)', textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>
-                暂无块。点击上方按钮添加文本、年份或序号块（例如：湘公〔 + 2024 + 〕 + 序号 + 号）。
+                暂无块。点击上方按钮添加文本、年份或序号块（例如：粤公〔 + 2024 + 〕 + 序号 + 号）。
               </div>
             ) : (
               items.map((it, idx) => (

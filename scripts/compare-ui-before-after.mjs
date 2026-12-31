@@ -65,8 +65,8 @@ async function seedCompareData(inst, adminToken) {
   await mkUser('wangqiang', '王强', 'member')
 
   const tpls = [
-    { name: '办公室发文', blocks: [{ type: 'text', value: '湘公〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 },
-    { name: '办公室函件', blocks: [{ type: 'text', value: '湘公办函〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 },
+    { name: '办公室发文', blocks: [{ type: 'text', value: '粤公〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 },
+    { name: '办公室函件', blocks: [{ type: 'text', value: '粤公办函〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 },
   ]
   const tplIds = []
   for (const t of tpls) tplIds.push((await api(inst, adminToken, 'POST', `/workspaces/${wsOffice}/templates`, t)).data.id)

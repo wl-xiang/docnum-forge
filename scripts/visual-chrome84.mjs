@@ -66,8 +66,8 @@ async function seedRichData(inst, adminToken) {
   }
 
   const tplDefs = [
-    { name: '办公室发文', blocks: [{ type: 'text', value: '湘公〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 },
-    { name: '办公室函件', blocks: [{ type: 'text', value: '湘公办函〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 },
+    { name: '办公室发文', blocks: [{ type: 'text', value: '粤公〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 },
+    { name: '办公室函件', blocks: [{ type: 'text', value: '粤公办函〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }], padWidth: 0, maxNumber: 0 },
     { name: '会议纪要（归档样式）', blocks: [{ type: 'text', value: '纪要〔' }, { type: 'year', value: '2025' }, { type: 'text', value: '〕第' }, { type: 'number' }, { type: 'text', value: '期' }], padWidth: 0, maxNumber: 0 },
   ]
   const tplIds = []
@@ -78,7 +78,7 @@ async function seedRichData(inst, adminToken) {
   // Finance template too
   await api(inst, adminToken, 'POST', `/workspaces/${wsFinance}/templates`, {
     name: '财政发文',
-    blocks: [{ type: 'text', value: '湘财发〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }],
+    blocks: [{ type: 'text', value: '粤财发〔' }, { type: 'year', value: '2026' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }],
     padWidth: 0, maxNumber: 0,
   })
 
@@ -123,7 +123,7 @@ async function seedRichData(inst, adminToken) {
   // Dedicated preview template for HistoryImport non-modal preview card screenshot
   const prevTpl = await api(inst, adminToken, 'POST', `/workspaces/${wsOffice}/templates`, {
     name: '历史补录模板',
-    blocks: [{ type: 'text', value: '湘公〔' }, { type: 'year', value: '2024' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }],
+    blocks: [{ type: 'text', value: '粤公〔' }, { type: 'year', value: '2024' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }],
     padWidth: 0, maxNumber: 0,
   })
 
@@ -311,7 +311,9 @@ function auditInPage(theme) {
     cardPaddedPadding: csOf('.card.card-padded', 'padding'),
     btnBorderRadius: csOf('.btn', 'borderRadius'),
     btnHeight: csOf('.btn', 'height'),
-    badgeBorderRadius: csOf('.badge', 'borderRadius'),
+    badgeBorderRadius: csOf('.badge:not(.badge-test)', 'borderRadius'),
+    testBadgeRadius: csOf('.badge-test', 'borderTopLeftRadius'),
+    testBadgeHeight: csOf('.badge-test', 'height'),
     tableShellBorderRadius: csOf('.table-shell', 'borderRadius'),
     inputBg: csOf('.input, .select-trigger', 'backgroundColor'),
     colorScheme: getComputedStyle(document.documentElement).colorScheme,
@@ -399,7 +401,7 @@ async function main() {
   const rich = await seedRichData(inst, adminToken)
   const toolExe = buildTestdataTool()
   const fixDir = path.join(ARTIFACTS_DIR, 'testdata')
-  runTestdataTool(toolExe, ['-mode', 'gen', '-out', fixDir, '-ws', '办公室', '-existing', 'admin', '-prefix', '湘公〔2024〕', '-suffix', '号'])
+  runTestdataTool(toolExe, ['-mode', 'gen', '-out', fixDir, '-ws', '办公室', '-existing', 'admin', '-prefix', '粤公〔2024〕', '-suffix', '号'])
 
   const pagesDef = [
     { slug: '01-setup', name: '首次初始化 /setup', instTarget: setupInst, route: setupInst.setupUrl, isLoggedIn: false },
@@ -467,6 +469,9 @@ async function main() {
       if (audit.tokens.cardBorderRadius !== '16px') tokenIssues.push('card borderRadius=' + audit.tokens.cardBorderRadius)
       if (audit.tokens.btnBorderRadius !== '8px') tokenIssues.push('btn borderRadius=' + audit.tokens.btnBorderRadius)
       if (audit.tokens.badgeBorderRadius && audit.tokens.badgeBorderRadius !== '6px') tokenIssues.push('badge borderRadius=' + audit.tokens.badgeBorderRadius)
+      // 「测试」标记必须是扁宽胶囊：两端全圆 + 低矮
+      if (audit.tokens.testBadgeRadius && audit.tokens.testBadgeRadius !== '9999px') tokenIssues.push('test badge borderRadius=' + audit.tokens.testBadgeRadius)
+      if (audit.tokens.testBadgeHeight && parseFloat(audit.tokens.testBadgeHeight) > 20) tokenIssues.push('test badge height=' + audit.tokens.testBadgeHeight)
       // 卡片内的表壳按嵌套规则取 0.5R=8（父卡片 R=16、内间距 16、描边 1 → d=17）
       if (audit.tokens.tableShellBorderRadius && audit.tokens.tableShellBorderRadius !== '8px') tokenIssues.push('table-shell borderRadius=' + audit.tokens.tableShellBorderRadius)
       // 卡片内距全局统一为 16px

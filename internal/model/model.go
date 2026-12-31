@@ -102,6 +102,15 @@ type User struct {
 	// SeedBatchID 非空表示该账号由「生成测试数据」创建；IsTest 供前端展示「测试」标记。
 	SeedBatchID *int64 `json:"-"`
 	IsTest      bool   `json:"isTest"`
+	// WorkspaceRoles 该账号在各工作区中的实际角色，用于「用户管理」列表准确展示角色权限。
+	WorkspaceRoles []UserWorkspaceRole `json:"workspaceRoles,omitempty"`
+}
+
+// UserWorkspaceRole 账号在单个工作区中的角色。
+type UserWorkspaceRole struct {
+	WorkspaceID   int64  `json:"workspaceId"`
+	WorkspaceName string `json:"workspaceName"`
+	Role          string `json:"role"` // workspace_admin | member
 }
 
 type Workspace struct {

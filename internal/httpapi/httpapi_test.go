@@ -174,8 +174,8 @@ func TestHTTPFullIntegrationAndSecurity(t *testing.T) {
 	ws := c.mustOK("POST", "/api/v1/workspaces/", "admin", map[string]any{"name": "办公室", "description": "综合办公"})
 	wsID := int64(ws["id"].(float64))
 	tpl := c.mustOK("POST", fmt.Sprintf("/api/v1/workspaces/%d/templates", wsID), "admin", map[string]any{
-		"name": "湘公〔2026〕□号", "padWidth": 0,
-		"blocks": []map[string]any{{"type": "text", "value": "湘公〔"}, {"type": "year", "value": "2026"}, {"type": "text", "value": "〕"}, {"type": "number"}, {"type": "text", "value": "号"}},
+		"name": "粤公〔2026〕★号", "padWidth": 0,
+		"blocks": []map[string]any{{"type": "text", "value": "粤公〔"}, {"type": "year", "value": "2026"}, {"type": "text", "value": "〕"}, {"type": "number"}, {"type": "text", "value": "号"}},
 	})
 	tplID := int64(tpl["id"].(float64))
 

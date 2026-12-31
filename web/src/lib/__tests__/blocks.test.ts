@@ -3,7 +3,7 @@ import type { Block } from '../types'
 import { padNumber, renderBlocks, renderPreviewString, validateBlocks } from '../blocks'
 
 const XG_2024: Block[] = [
-  { type: 'text', value: '湘公〔' },
+  { type: 'text', value: '粤公〔' },
   { type: 'year', value: '2024' },
   { type: 'text', value: '〕' },
   { type: 'number' },
@@ -11,19 +11,19 @@ const XG_2024: Block[] = [
 ]
 
 describe('blocks 格式块构建与校验', () => {
-  it('渲染湘公〔2024〕34号与补零序号', () => {
-    expect(renderBlocks(XG_2024, 34, 0)).toBe('湘公〔2024〕34号')
-    expect(renderBlocks(XG_2024, 34, 3)).toBe('湘公〔2024〕034号')
-    expect(renderBlocks(XG_2024, 1234, 3)).toBe('湘公〔2024〕1234号') // 超出补零宽度不截断
+  it('渲染粤公〔2024〕34号与补零序号', () => {
+    expect(renderBlocks(XG_2024, 34, 0)).toBe('粤公〔2024〕34号')
+    expect(renderBlocks(XG_2024, 34, 3)).toBe('粤公〔2024〕034号')
+    expect(renderBlocks(XG_2024, 1234, 3)).toBe('粤公〔2024〕1234号') // 超出补零宽度不截断
     expect(padNumber(5, 5)).toBe('00005')
     expect(padNumber(5, 0)).toBe('5')
   })
 
   it('renderPreviewString 用占位符替换序号位', () => {
-    expect(renderPreviewString(XG_2024, 'N')).toBe('湘公〔2024〕N号')
+    expect(renderPreviewString(XG_2024, 'N')).toBe('粤公〔2024〕N号')
   })
 
-  it('合法的湘公模板通过校验', () => {
+  it('合法的粤公模板通过校验', () => {
     expect(validateBlocks(XG_2024)).toEqual([])
   })
 

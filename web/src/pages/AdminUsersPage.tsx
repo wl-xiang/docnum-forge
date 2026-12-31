@@ -167,7 +167,23 @@ function AdminUsersInner() {
                         <div style={{ fontWeight: 600 }}>{u.displayName}{u.id === me?.id && <span style={{ marginLeft: 6 }}><Badge kind="primary">我</Badge></span>}<TestBadge show={u.isTest} /></div>
                         <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{u.username}</div>
                       </td>
-                      <td>{u.isSuperAdmin ? <Badge kind="primary">超级管理员</Badge> : <Badge kind="neutral">普通用户 / 工作区成员</Badge>}</td>
+                      <td>
+                        {u.isSuperAdmin ? (
+                          <Badge kind="primary">超级管理员</Badge>
+                        ) : (u.workspaceRoles || []).length === 0 ? (
+                          <Badge kind="neutral">未加入工作区</Badge>
+                        ) : (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--s-1)', alignItems: 'center' }}>
+                            {(u.workspaceRoles || []).some((r) => r.role === 'workspace_admin')
+                              ? <Badge kind="primary">工作区管理员</Badge>
+                              : <Badge kind="neutral">工作区成员</Badge>}
+                            <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>
+                              {(u.workspaceRoles || []).map((r) => r.workspaceName).join('、')}
+                              {(u.workspaceRoles || []).length > 2 ? ' 等 ' + (u.workspaceRoles || []).length + ' 个工作区' : ''}
+                            </span>
+                          </div>
+                        )}
+                      </td>
                       <td><StatusBadge status={u.isActive ? 'active' : 'disabled'} /></td>
                       <td>{formatDateTime(u.createdAt)}</td>
                       <td className="col-actions">

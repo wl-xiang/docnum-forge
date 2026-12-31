@@ -108,7 +108,7 @@ var seedNamePool = [][2]string{
 	{"吴倩", "wuqian"}, {"徐斌", "xubin"}, {"孙悦", "sunyue"}, {"马超", "machao"},
 	{"朱婷", "zhuting"}, {"胡军", "hujun"},
 }
-var seedTemplatePrefixes = []string{"湘公", "湘办发", "湘政", "湘办函", "湘府"}
+var seedTemplatePrefixes = []string{"粤公", "粤办发", "粤政", "粤办函", "粤府"}
 
 var seedTitlePool = []string{
 	"关于开展安全生产大检查工作的通知",
@@ -329,7 +329,7 @@ func (s *Service) GenerateSeed(ctx context.Context, actor *model.User, in SeedCo
 
 			for tIdx := 0; tIdx < in.TemplatesPerWorkspace; tIdx++ {
 				prefix := seedTemplatePrefixes[tIdx%len(seedTemplatePrefixes)]
-				tplName := fmt.Sprintf("样例·%s〔2026〕□号", prefix)
+				tplName := fmt.Sprintf("样例·%s〔2026〕★号", prefix)
 				tpl, tae := s.CreateTemplate(seedCtx, actor, wsAccess, TemplateInput{
 					Name: tplName,
 					Blocks: []model.Block{

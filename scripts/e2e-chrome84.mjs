@@ -292,7 +292,7 @@ async function main() {
   ensureFreshBinary()
   const toolExe = buildTestdataTool()
   const fixDir = path.join(ARTIFACTS_DIR, 'testdata')
-  runTestdataTool(toolExe, ['-mode', 'gen', '-out', fixDir, '-ws', '办公室', '-existing', ADMIN, '-prefix', '湘公〔2024〕', '-suffix', '号'])
+  runTestdataTool(toolExe, ['-mode', 'gen', '-out', fixDir, '-ws', '办公室', '-existing', ADMIN, '-prefix', '粤公〔2024〕', '-suffix', '号'])
 
   const launched = await launchChrome84()
   browser = launched.browser
@@ -432,7 +432,7 @@ async function main() {
   })
 
   // -------------------------------------------------------------------------
-  await runStep('03 模板构建器真实鼠标拖拽重排为「湘公〔2024〕34号」、服务端预览与保存', async () => {
+  await runStep('03 模板构建器真实鼠标拖拽重排为「粤公〔2024〕34号」、服务端预览与保存', async () => {
     await adminH.goto('/templates', 800)
     await adminH.clickSel('[data-testid="create-template-btn"]')
     await adminH.waitSel('[data-testid="block-list"]')
@@ -456,7 +456,7 @@ async function main() {
       await adminH.page.evaluate(() => document.querySelector('[aria-label="删除第 1 块"]').click())
       await sleep(150)
     }
-    await adminH.setInput('[data-block-input="0"]', '湘公〔')
+    await adminH.setInput('[data-block-input="0"]', '粤公〔')
     await adminH.clickSel('[data-testid="add-year-block"]')
     await adminH.setInput('[data-block-input="1"]', '2024')
     // Intentionally scrambled: index 2 = "号", index 3 = "〕", index 4 = number
@@ -467,9 +467,9 @@ async function main() {
     await adminH.clickSel('[data-testid="add-number-block"]')
 
     const beforePreview = await adminH.textOf('[data-testid="builder-preview-text"]')
-    assertEq(beforePreview, '湘公〔2024号〕34', '拖拽前乱序预览文本')
+    assertEq(beforePreview, '粤公〔2024号〕34', '拖拽前乱序预览文本')
 
-    // Real mouse drag block 2 ("号") below block 4 (number) -> arrayMove(2,4) -> [湘〔, 2024, 〕, num, 号] = 湘公〔2024〕34号
+    // Real mouse drag block 2 ("号") below block 4 (number) -> arrayMove(2,4) -> [粤〔, 2024, 〕, num, 号] = 粤公〔2024〕34号
     const hB = await adminH.page.$eval('[data-drag-handle="2"]', (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
     const r4 = await adminH.page.$eval('[data-block-index="4"]', (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, bottom: r.bottom } })
     await adminH.page.mouse.move(hB.x, hB.y)
@@ -485,7 +485,7 @@ async function main() {
     await sleep(450)
 
     let afterPreview = await adminH.textOf('[data-testid="builder-preview-text"]')
-    if (afterPreview !== '湘公〔2024〕34号') {
+    if (afterPreview !== '粤公〔2024〕34号') {
       // Second corrective real-mouse pass: find current index of text block '号' and drag it to bottom below last row
       const info = await adminH.page.$$eval('[data-testid="block-list"] [data-block-index]', (els) =>
         els.map((el, i) => { const inp = el.querySelector('[data-block-input]'); return { i, val: inp ? inp.value : '' } })
@@ -506,12 +506,12 @@ async function main() {
       }
       afterPreview = await adminH.textOf('[data-testid="builder-preview-text"]')
     }
-    assertEq(afterPreview, '湘公〔2024〕34号', '拖拽后实时预览必须为 湘公〔2024〕34号')
+    assertEq(afterPreview, '粤公〔2024〕34号', '拖拽后实时预览必须为 粤公〔2024〕34号')
 
     await adminH.setInput('[data-testid="template-name-input"]', '办公室发文')
     await adminH.page.waitForFunction(() => {
       const el = document.querySelector('[data-testid="server-preview-result"]')
-      return el && el.textContent.indexOf('湘公〔2024〕34号') !== -1
+      return el && el.textContent.indexOf('粤公〔2024〕34号') !== -1
     }, { timeout: 15000 })
     const serverPreviewText = await adminH.textOf('[data-testid="server-preview-result"]')
     await adminH.clickSel('[data-testid="save-template-btn"]')
@@ -523,7 +523,7 @@ async function main() {
     const t = (tl.data.items || []).find((x) => x.name === '办公室发文')
     assert(t, '模板列表中未找到「办公室发文」')
     tplId = t.id
-    assertEq(t.sample, '湘公〔2024〕34号', '保存后服务端模板样例')
+    assertEq(t.sample, '粤公〔2024〕34号', '保存后服务端模板样例')
     return { beforePreview, afterPreview, serverPreviewText, tplId }
   })
 
@@ -563,7 +563,7 @@ async function main() {
       adminH.page.off('response', onRes)
     }
     const display = await adminH.textOf('[data-testid="allocated-number"]')
-    assertEq(display, '湘公〔2024〕1号', '首个文号应为 湘公〔2024〕1号')
+    assertEq(display, '粤公〔2024〕1号', '首个文号应为 粤公〔2024〕1号')
     assertEq(postCount, 1, '前端门闩应只发出 1 个 POST /applications 请求（实际发出 ' + postCount + ' 个）')
     const list = await listApps(instA, adminToken, wsOfficeId, 'keyword=' + encodeURIComponent('双击防重测试发文'))
     assertEq(list.total, 1, '数据库内「双击防重测试发文」申请记录数')
@@ -587,7 +587,7 @@ async function main() {
     assertEq(appAfterCancel.data.status, 'cancelled', '撤销后状态应为 cancelled')
 
     const re = await uiApply(adminH, tplId, '回池最小号复用验证', '取回刚回池的最小号')
-    assertEq(re.display, '湘公〔2024〕1号', '回池最小号应优先于新游标被取回')
+    assertEq(re.display, '粤公〔2024〕1号', '回池最小号应优先于新游标被取回')
     const mine = await listApps(instA, adminToken, wsOfficeId, 'keyword=' + encodeURIComponent('回池最小号复用验证'))
     assertEq(mine.total, 1)
     const newId = mine.items[0].id
@@ -745,16 +745,16 @@ async function main() {
       inp.dispatchEvent(new Event('input', { bubbles: true }))
     })
     const hlPreview = await adminH.textOf('[data-testid="builder-preview-text"]')
-    assertEq(hlPreview, '湘公〔2027〕34号', '克隆改年份后预览应为 湘公〔2027〕34号')
+    assertEq(hlPreview, '粤公〔2027〕34号', '克隆改年份后预览应为 粤公〔2027〕34号')
     await adminH.clickSel('[data-testid="save-template-btn"]')
     await adminH.page.waitForFunction(() => !document.querySelector('[data-testid="save-template-btn"]'), { timeout: 15000 })
     await sleep(500)
     const tl = await api(instA, adminToken, 'GET', `/workspaces/${wsOfficeId}/templates?status=active`)
     const clone = (tl.data.items || []).find((x) => x.name === '办公室发文2027')
     assert(clone, '克隆并改名保存后的模板未找到')
-    assertEq(clone.sample, '湘公〔2027〕34号', '克隆模板服务端样例年份')
+    assertEq(clone.sample, '粤公〔2027〕34号', '克隆模板服务端样例年份')
     const orig = (tl.data.items || []).find((x) => x.id === tplId)
-    assertEq(orig.sample, '湘公〔2024〕34号', '原模板不受克隆修改影响')
+    assertEq(orig.sample, '粤公〔2024〕34号', '原模板不受克隆修改影响')
     return { cloneTplId: clone.id, cloneSample: clone.sample, origSample: orig.sample }
   })
 
@@ -884,7 +884,7 @@ async function main() {
   await runStep('11 历史导入稀疏断档占位、游标保护、在线不撞断档、补录认领与 1000 行导入', async () => {
     const ct = await api(instA, adminToken, 'POST', `/workspaces/${wsOfficeId}/templates`, {
       name: '历史补录专用',
-      blocks: [{ type: 'text', value: '湘公〔' }, { type: 'year', value: '2024' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }],
+      blocks: [{ type: 'text', value: '粤公〔' }, { type: 'year', value: '2024' }, { type: 'text', value: '〕' }, { type: 'number' }, { type: 'text', value: '号' }],
       padWidth: 0,
       maxNumber: 0,
     })
@@ -2218,6 +2218,81 @@ async function main() {
     await shotUi('15-seed-test-badges.png')
     await adminH.assertClean('UI 深度优化专项验收（步骤 20–25）')
     return { seedNav: seedNav.items, generated: gen.data, userBadges, wsBadges, templateMarked: tplItems.filter((t) => t.isTest).length, applicationMarked: appItems.filter((a) => a.isTest).length, radiusChecked: radiusAudit.length, radiusViolations: radiusBad.length, spacingViolations: spacingBad.length }
+  })
+
+  await runStep('26 用户角色权限如实展示、测试标记胶囊样式与全站表头对齐统一', async () => {
+    // 1) 用户管理：被设为工作区管理员的账号必须显示「工作区管理员」而不是「工作区成员」
+    const wsForRole = (await api(instA, adminToken, 'POST', '/workspaces', { name: '角色校验工作区', description: 'E2E 步骤26 角色显示校验' })).data
+    const wsAdminUser = (await api(instA, adminToken, 'POST', '/users', { username: 'wsadmin_role_check', displayName: '区管校验员', password: PASSWORD })).data
+    const plainUser = (await api(instA, adminToken, 'POST', '/users', { username: 'member_role_check', displayName: '成员校验员', password: PASSWORD })).data
+    await api(instA, adminToken, 'POST', '/workspaces/' + wsForRole.id + '/members', { userId: wsAdminUser.id, role: 'workspace_admin' })
+    await api(instA, adminToken, 'POST', '/workspaces/' + wsForRole.id + '/members', { userId: plainUser.id, role: 'member' })
+
+    const roleApi = await api(instA, adminToken, 'GET', '/users?pageSize=100')
+    const roleItems = roleApi.data.items || []
+    const adminRow = roleItems.find((u) => u.id === wsAdminUser.id)
+    const memberRow = roleItems.find((u) => u.id === plainUser.id)
+    assert(adminRow && Array.isArray(adminRow.workspaceRoles), '用户列表接口必须返回该账号的工作区角色：' + JSON.stringify(adminRow))
+    assert(adminRow.workspaceRoles.some((r) => r.role === 'workspace_admin' && r.workspaceName === '角色校验工作区'), '区管账号的工作区角色必须如实为 workspace_admin：' + JSON.stringify(adminRow.workspaceRoles))
+    assert(memberRow && memberRow.workspaceRoles.every((r) => r.role === 'member'), '普通成员的工作区角色必须如实为 member：' + JSON.stringify(memberRow && memberRow.workspaceRoles))
+
+    await adminH.goto('/admin/users', 800)
+    await sleep(500)
+    const roleUi = await adminH.page.evaluate(() => {
+      const rows = Array.from(document.querySelectorAll('tbody tr'))
+      const pick = (acct) => {
+        const row = rows.find((r) => (r.innerText || '').indexOf(acct) !== -1)
+        if (!row) return null
+        const cell = row.children[1]
+        const badges = Array.from(cell.querySelectorAll('.badge')).map((b) => (b.textContent || '').trim())
+        return { badges, text: (cell.innerText || '').trim() }
+      }
+      return { admin: pick('wsadmin_role_check'), member: pick('member_role_check') }
+    })
+    assert(roleUi.admin && roleUi.admin.badges.indexOf('工作区管理员') !== -1, '用户管理页必须把区管显示为「工作区管理员」：' + JSON.stringify(roleUi.admin))
+    assert(roleUi.member && roleUi.member.badges.indexOf('工作区成员') !== -1 && roleUi.member.badges.indexOf('工作区管理员') === -1, '用户管理页普通成员必须显示「工作区成员」：' + JSON.stringify(roleUi.member))
+
+    // 2) 「测试」标记必须是扁宽胶囊（低矮、两端全圆），全站一致
+    const testBadge = await adminH.page.evaluate(() => {
+      const el = document.querySelector('.badge-test')
+      if (!el) return null
+      const cs = getComputedStyle(el)
+      const r = el.getBoundingClientRect()
+      return { radius: cs.borderTopLeftRadius, height: Math.round(r.height), width: Math.round(r.width), fontSize: cs.fontSize }
+    })
+    assert(testBadge && testBadge.radius === '9999px', '「测试」标记必须是两端全圆的胶囊：' + JSON.stringify(testBadge))
+    assert(testBadge && testBadge.height <= 20, '「测试」标记必须是扁矮样式（高度 ≤20px）：' + JSON.stringify(testBadge))
+
+    // 3) 全站表头文本对齐统一（勾选列为图标列，不参与文本对齐比较）
+    const alignIssues = []
+    for (const route of ['/my', '/review', '/templates', '/numbers', '/admin/users', '/admin/workspaces', '/admin/audit']) {
+      await adminH.goto(route, 700)
+      await sleep(350)
+      const bad = await adminH.page.evaluate(() => {
+        const out = []
+        for (const table of Array.from(document.querySelectorAll('table.ui-table'))) {
+          const heads = Array.from(table.querySelectorAll('thead th')).filter((th) => (th.textContent || '').trim().length > 0)
+          const aligns = Array.from(new Set(heads.map((th) => getComputedStyle(th).textAlign)))
+          if (aligns.length > 1) out.push({ aligns, heads: heads.map((th) => (th.textContent || '').trim() + ':' + getComputedStyle(th).textAlign) })
+        }
+        return out
+      })
+      if (bad.length) alignIssues.push({ route, bad })
+    }
+    assert(alignIssues.length === 0, '表头文本对齐必须全站统一：' + JSON.stringify(alignIssues))
+
+    // 4) 样例数据与模板名占位符统一使用「粤」与「★」
+    const naming = await api(instA, adminToken, 'GET', '/workspaces')
+    const seededWsItems = (naming.data.items || []).filter((w) => w.isTest)
+    const seededWsNames = seededWsItems.map((w) => w.name)
+    assert(seededWsNames.length > 0 && seededWsNames.every((n) => n.indexOf('湘') === -1), '样例数据不得再使用「湘」字：' + JSON.stringify(seededWsNames))
+    const seededWsId = seededWsItems[0].id
+    const tplList = (await api(instA, adminToken, 'GET', '/workspaces/' + seededWsId + '/templates')).data.items || []
+    assert(tplList.length > 0 && tplList.every((t) => t.name.indexOf('湘') === -1 && t.name.indexOf('□') === -1 && t.name.indexOf('★') !== -1), '样例模板名必须使用「粤」且序号占位符为「★」：' + JSON.stringify(tplList.map((t) => t.name)))
+
+    await shotUi('16-role-and-table-align.png')
+    await adminH.assertClean('UI 深度优化专项验收（步骤 20–26）')
+    return { roleApiAdmin: adminRow.workspaceRoles, roleApiMember: memberRow.workspaceRoles, roleUi, testBadge, alignRoutesChecked: 7, seededWsNames, seededTemplateNames: tplList.map((t) => t.name) }
   })
 
   report.summary = { total: report.steps.length, passed: report.steps.filter((s) => s.ok).length, failed: report.steps.filter((s) => !s.ok).length }

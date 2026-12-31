@@ -11,8 +11,16 @@ export interface User {
   isActive: boolean
   /** 由「生成测试数据」模块创建时为 true，前端据此展示「测试」标记 */
   isTest?: boolean
+  /** 该账号在各工作区中的实际角色，用于用户管理列表准确展示角色权限 */
+  workspaceRoles?: UserWorkspaceRole[]
   createdAt: string
   updatedAt: string
+}
+
+export interface UserWorkspaceRole {
+  workspaceId: number
+  workspaceName: string
+  role: 'workspace_admin' | 'member' | string
 }
 
 export interface Workspace {

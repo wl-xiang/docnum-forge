@@ -34,6 +34,18 @@ func (s *Service) ListUsers(ctx context.Context, actor *model.User, f repo.UserF
 	if err != nil {
 		return nil, model.Internal(err)
 	}
+	// 补齐每个账号在各工作区的真实角色，避免列表把「工作区管理员」误显示为「工作区成员」
+	ids := make([]int64, 0, len(items))
+	for _, u := range items {
+		ids = append(ids, u.ID)
+	}
+	roles, err := repo.ListUserWorkspaceRoles(ctx, s.DB.Read, ids)
+	if err != nil {
+		return nil, model.Internal(err)
+	}
+	for i := range items {
+		items[i].WorkspaceRoles = roles[items[i].ID]
+	}
 	p := f.Page
 	if p < 1 {
 		p = 1
