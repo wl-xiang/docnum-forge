@@ -9,6 +9,8 @@ export interface User {
   displayName: string
   isSuperAdmin: boolean
   isActive: boolean
+  /** 由「生成测试数据」模块创建时为 true，前端据此展示「测试」标记 */
+  isTest?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -20,6 +22,8 @@ export interface Workspace {
   status: 'active' | 'disabled' | string
   myRole?: string
   isAdmin: boolean
+  /** 由「生成测试数据」模块创建时为 true，前端据此展示「测试」标记 */
+  isTest?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -58,6 +62,8 @@ export interface Template {
   createdAt: string
   updatedAt: string
   highlightYear?: boolean
+  /** 由「生成测试数据」模块创建时为 true，前端据此展示「测试」标记 */
+  isTest?: boolean
 }
 
 export interface TemplatePreview {
@@ -97,6 +103,8 @@ export interface Application {
   reviewedAt: string | null
   appliedAt: string
   isImported: boolean
+  /** 由「生成测试数据」模块创建时为 true，前端据此展示「测试」标记 */
+  isTest?: boolean
   createdAt: string
   updatedAt: string
   replayed?: boolean

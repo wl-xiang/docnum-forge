@@ -35,7 +35,7 @@ export function formatBytes(bytes: number): string {
   return (bytes / (1024 * 1024)).toFixed(2) + ' MB'
 }
 
-export type BadgeKind = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
+export type BadgeKind = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'test'
 
 export const STATUS_META: Record<string, { label: string; badge: BadgeKind }> = {
   pending: { label: '待审核', badge: 'warning' },

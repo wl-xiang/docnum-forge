@@ -236,8 +236,28 @@ func (s *Service) GenerateSeed(ctx context.Context, actor *model.User, in SeedCo
 			return model.Conflict("已存在未清除的测试数据批次，请先清除后再生成")
 		}
 
+		// 先落批次行以取得 batchID，随后给本次生成的所有实体打上测试数据标记。
+		cfgJSON, _ := json.Marshal(in)
+		batch := &model.SeedBatch{
+			CreatedBy: actor.ID, Config: string(cfgJSON),
+			WorkspaceIDs: "[]", UserIDs: "[]", TemplateIDs: "[]", ApplicationIDs: "[]",
+			CreatedAt: utcStr(realNow),
+		}
+		bid, err := repo.InsertSeedBatch(tctx, q, batch)
+		if err != nil {
+			return err
+		}
+		batchID = bid
+
 		seedCtx := withHashMap(tctx, hashMap)
 		var wsIDs, userIDs, tplIDs, appIDs []int64
+
+		// 名称随机化：每次生成都从名称池中随机抽取工作区名与用户名，
+		// 避免多批测试数据名称雷同、难以区分。
+		wsPool := append([]string(nil), seedWorkspaceBases...)
+		rng.Shuffle(len(wsPool), func(i, j int) { wsPool[i], wsPool[j] = wsPool[j], wsPool[i] })
+		namePool := append([][2]string(nil), seedNamePool...)
+		rng.Shuffle(len(namePool), func(i, j int) { namePool[i], namePool[j] = namePool[j], namePool[i] })
 
 		// 1. Seed super admin account (record only if newly created by us).
 		seedAdminUsername := "seed_admin"
@@ -258,7 +278,7 @@ func (s *Service) GenerateSeed(ctx context.Context, actor *model.User, in SeedCo
 
 		for k := 0; k < in.Workspaces; k++ {
 			// Choose a non-colliding workspace name starting from planned base.
-			baseName := seedWorkspaceBases[k%len(seedWorkspaceBases)]
+			baseName := wsPool[k%len(wsPool)]
 			wsName := baseName
 			if byName, err := repo.GetWorkspaceByName(tctx, q, wsName); err != nil {
 				return err
@@ -274,7 +294,7 @@ func (s *Service) GenerateSeed(ctx context.Context, actor *model.User, in SeedCo
 
 			wsUsers := make([]*model.User, 0, in.UsersPerWorkspace)
 			for uIdx := 0; uIdx < in.UsersPerWorkspace; uIdx++ {
-				np := seedNamePool[uIdx%len(seedNamePool)]
+				np := namePool[(k*in.UsersPerWorkspace+uIdx)%len(namePool)]
 				cnName, py := np[0], np[1]
 				uname := "seed_" + py
 				if k > 0 {
@@ -426,18 +446,21 @@ func (s *Service) GenerateSeed(ctx context.Context, actor *model.User, in SeedCo
 			b, _ := json.Marshal(v)
 			return string(b)
 		}
-		cfgJSON, _ := json.Marshal(in)
 		b := &model.SeedBatch{
 			CreatedBy: actor.ID, Config: string(cfgJSON),
 			WorkspaceIDs: marshal(wsIDs), UserIDs: marshal(userIDs),
 			TemplateIDs: marshal(tplIDs), ApplicationIDs: marshal(appIDs),
 			CreatedAt: utcStr(realNow),
 		}
-		bid, err := repo.InsertSeedBatch(tctx, q, b)
-		if err != nil {
+		b.ID = batchID
+		// 给本次生成的工作区、用户、模板与申请统一打上测试数据标记（seed_batch_id），
+		// 前端据此在各类列表中展示「测试」标记。
+		if err := repo.MarkSeedEntities(tctx, q, batchID, wsIDs, userIDs, tplIDs, appIDs); err != nil {
 			return err
 		}
-		batchID = bid
+		if err := repo.UpdateSeedBatch(tctx, q, b); err != nil {
+			return err
+		}
 
 		aid := actor.ID
 		return s.auditQ(tctx, q, audit.Entry{

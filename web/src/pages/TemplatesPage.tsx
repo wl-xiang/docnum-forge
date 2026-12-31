@@ -21,6 +21,7 @@ import {
 import { BlockBuilder } from '../components/BlockBuilder'
 import { GuardWorkspaceAdmin, NoWorkspaceGuard } from '../components/Layout'
 import { Icon } from '../components/icons'
+import { TestBadge } from '../components/TestBadge'
 
 interface EditorState {
   mode: 'create' | 'edit' | 'clone'
@@ -247,7 +248,7 @@ function TemplatesInner() {
                   shown.map((t) => (
                     <tr key={t.id} data-tpl-row={t.id}>
                       <td>
-                        <div style={{ fontWeight: 600 }}>{t.name}</div>
+                        <div style={{ fontWeight: 600 }}>{t.name} <TestBadge show={t.isTest} /></div>
                         <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>ID {t.id} · {t.blocks.length} 个块</div>
                       </td>
                       <td>

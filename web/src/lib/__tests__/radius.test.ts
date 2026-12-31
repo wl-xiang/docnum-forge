@@ -71,12 +71,14 @@ describe('computeNestedRadius（用户指定同心/光学校正规则）', () =>
   it('index.css 中的派生圆角变量与公式计算结果一致（误差 ≤0.01px）', () => {
     const css = fs.readFileSync(new URL('../../styles/index.css', import.meta.url), 'utf8')
     const expected: Record<string, number> = {
+      // 卡片 → 内表面：父 R=16、内间距 16、描边 1 → d=17 → 0.5R 平台段 = 8
+      '--r-card-inner': computeNestedRadius({ R: 16, B: 12, border: 1, padding: 16 }),
       '--r-nav-item': computeNestedRadius({ R: 16, B: 8, border: 1, padding: 12 }),
       '--r-popover-inner': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
       '--r-menu-item': computeNestedRadius({ R: 12, B: 6, border: 1, padding: 4 }),
       '--r-tab-item': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 2 }),
       '--r-calendar-day': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
-      '--r-chip-radius': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 12 }),
+      '--r-chip-radius': computeNestedRadius({ R: 8, B: 8, border: 1, padding: 12 }),
       '--r-chip-control': computeNestedRadius({ R: 6, B: 8, border: 1, padding: 8 }),
       '--r-chip-badge': computeNestedRadius({ R: 6, B: 6, border: 1, padding: 8 }),
       '--r-table-header-inner': computeNestedRadius({ R: 12, B: 8, border: 1, padding: 0 }),
@@ -86,8 +88,23 @@ describe('computeNestedRadius（用户指定同心/光学校正规则）', () =>
       expect(m, token + ' 应为纯 px 数值').not.toBeNull()
       expect(Math.abs(Number(m![1]) - value)).toBeLessThanOrEqual(0.01)
     }
-    // 构建画布相对弹窗非等距保留独立 B=12
+    // 构建画布嵌在 modal-panel 内：父 R=16、内间距 16、描边 1 -> d=17 平台段 -> 0.5R=8
     const canvas = /--r-builder-canvas:\s*([0-9.]+)px/.exec(css)
-    expect(canvas && Number(canvas[1])).toBe(12)
+    expect(canvas && Number(canvas[1])).toBe(computeNestedRadius({ R: 16, B: 12, border: 1, padding: 16 }))
+  })
+
+  it('卡片内距全局统一为 16px：保证「卡片 → 内表面」的 d 恒为 17，内圆角稳定落在 0.5R=8', () => {
+    const css = fs.readFileSync(new URL('../../styles/index.css', import.meta.url), 'utf8')
+    // 不允许再出现 20/24/32/40px 的卡片内距变体，否则同一角色的内表面圆角会分裂成多种取值
+    expect(css).not.toMatch(/\.card-pad-6\b/)
+    expect(css).not.toMatch(/\.card-pad-8\b/)
+    expect(css).not.toMatch(/\.card-pad-10\b/)
+    const padded = /\.card-padded\s*\{[^}]*padding:\s*var\(--s-4\)/.exec(css)
+    const pad4 = /\.card-pad-4\s*\{[^}]*padding:\s*var\(--s-4\)/.exec(css)
+    expect(padded).not.toBeNull()
+    expect(pad4).not.toBeNull()
+    // 卡片内表面统一走 0.5R 平台段
+    const inner = computeNestedRadius({ R: 16, B: 12, border: 1, padding: 16 })
+    expect(inner).toBe(8)
   })
 })

@@ -5,7 +5,7 @@ import { api, errorMessage } from '../lib/api'
 import type { AuthResult, SetupStatus } from '../lib/types'
 import { useAuth } from '../lib/auth'
 import { Button, Alert, TextInput } from '../components/ui'
-import { ThemeToggle } from '../components/Layout'
+import { AppearanceEntry } from '../components/AppearanceEntry'
 import { Icon } from '../components/icons'
 import { validateDisplayName, validatePassword, validateUsername } from '../lib/validate'
 
@@ -78,10 +78,10 @@ export default function SetupPage() {
     <div style={{ minHeight: '100vh', position: 'relative' }}>
       <div className="app-bg-glow" />
       <div style={{ position: 'absolute', top: 16, right: 24, zIndex: 10 }}>
-        <ThemeToggle />
+        <AppearanceEntry />
       </div>
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--s-6)' }}>
-        <div className="card card-pad-8" style={{ width: '100%', maxWidth: 520 }}>
+        <div className="card card-padded" style={{ width: '100%', maxWidth: 520 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-3)', marginBottom: 'var(--s-6)' }}>
             <div style={{ width: 44, height: 44, borderRadius: 'var(--r-lg)', background: 'var(--primary-btn-bg)', color: 'var(--primary-btn-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="shield" size={24} />

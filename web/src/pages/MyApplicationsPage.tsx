@@ -22,6 +22,7 @@ import {
 } from '../components/ui'
 import { Icon } from '../components/icons'
 import { DateInput } from '../components/DateInput'
+import { TestBadge } from '../components/TestBadge'
 import { Tooltip } from '../components/Tooltip'
 import { validateApplicationTitle, validateRemark } from '../lib/validate'
 
@@ -202,6 +203,7 @@ export default function MyApplicationsPage() {
                       </td>
                       <td style={{ maxWidth: 280 }}>
                         <Tooltip label={app.title} placement="bottom" delay={320}><div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.title}</div></Tooltip>
+                        <TestBadge show={app.isTest} />
                         {app.remark && <div style={{ fontSize: 12, color: 'var(--fg-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>备注：{app.remark}</div>}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(app.appliedAt)}</td>

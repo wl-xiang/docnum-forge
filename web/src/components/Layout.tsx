@@ -1,14 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { Icon } from './icons'
 import type { IconName } from './icons'
 import { Badge, ForbiddenPanel, Select, SkeletonCards } from './ui'
 import { Tooltip } from './Tooltip'
-import { SettingsPopover } from './SettingsPopover'
-import { getThemeMode, nextThemeMode, applyThemeMode, themeLabel, watchSystemTheme, watchThemeMode, type ThemeMode } from '../lib/theme'
-import { api } from '../lib/api'
-import type { SeedStatusResponse } from '../lib/types'
+import { AppearanceEntry } from './AppearanceEntry'
 
 interface NavItem {
   to: string
@@ -34,67 +31,10 @@ function readInitialCollapsed(): boolean {
   }
 }
 
-export function ThemeToggle() {
-  const [mode, setMode] = useState<ThemeMode>(() => getThemeMode())
-  useEffect(() => watchThemeMode((m) => setMode(m)), [])
-  useEffect(() => watchSystemTheme(() => {
-    if (getThemeMode() === 'system') applyThemeMode('system')
-  }), [])
-  const icon = mode === 'light' ? 'sun' : mode === 'dark' ? 'moon' : 'monitor'
-  return (
-    <button
-      type="button"
-      className="btn btn-ghost topbar-control-btn"
-      data-testid="theme-toggle"
-      aria-label={'主题：' + themeLabel(mode) + '（点击切换）'}
-      onClick={() => {
-        const n = nextThemeMode(mode)
-        setMode(n)
-        applyThemeMode(n)
-      }}
-      style={{ color: 'var(--fg)' }}
-    >
-      <Icon name={icon} size={16} />
-      <span className="topbar-control-label" style={{ fontSize: 12 }}>{themeLabel(mode)}</span>
-    </button>
-  )
-}
-
 export function Layout({ children }: { children: React.ReactNode }) {
   const { me, user, workspaces, currentWorkspace, currentWorkspaceId, isAdmin, isSuperAdmin, logout, selectWorkspace } = useAuth()
   const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsBtnRef = useRef<HTMLButtonElement>(null)
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => getThemeMode())
   const navigate = useNavigate()
-  const location = useLocation()
-
-  useEffect(() => watchThemeMode((m) => setThemeMode(m)), [])
-
-  useEffect(() => {
-    setSettingsOpen(false)
-  }, [location.pathname])
-
-  const seedQueryEnabled = isSuperAdmin
-  const [seedEnabled, setSeedEnabled] = useState(false)
-  useEffect(() => {
-    if (!seedQueryEnabled) {
-      setSeedEnabled(false)
-      return
-    }
-    let cancelled = false
-    api
-      .get<SeedStatusResponse>('/admin/seed/status')
-      .then((res) => {
-        if (!cancelled) setSeedEnabled(!!res.enabled)
-      })
-      .catch(() => {
-        if (!cancelled) setSeedEnabled(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [seedQueryEnabled, location.pathname])
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -132,9 +72,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       { to: '/admin/workspaces', label: '工作区管理', icon: 'workspace' },
       { to: '/admin/audit', label: '审计与备份', icon: 'audit' }
     )
-    if (seedEnabled) {
-      sysNav.push({ to: '/admin/seed', label: '测试数据', icon: 'seed' })
-    }
+    // 「生成测试数据」常驻系统管理：后端未开启 app.enable_seed 时页面给出安全开关说明，
+    // 不再因菜单隐藏而让超级管理员找不到该功能。
+    sysNav.push({ to: '/admin/seed', label: '生成测试数据', icon: 'seed' })
   }
 
   const wsOptions = workspaces.map((w) => ({
@@ -230,21 +170,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="topbar-right">
-            <ThemeToggleInner mode={themeMode} setMode={setThemeMode} />
-            <button
-              ref={settingsBtnRef}
-              type="button"
-              className="btn btn-ghost topbar-control-btn"
-              data-testid="settings-entry"
-              aria-label="设置：外观与主题色"
-              aria-haspopup="dialog"
-              aria-expanded={settingsOpen}
-              onClick={() => setSettingsOpen((v) => !v)}
-              style={{ color: settingsOpen ? 'var(--primary)' : 'var(--fg)', background: settingsOpen ? 'var(--primary-soft)' : undefined }}
-            >
-              <Icon name="settings" size={16} />
-              <span className="topbar-control-label" style={{ fontSize: 12 }}>设置</span>
-            </button>
+            <AppearanceEntry onOpenSettingsPage={() => navigate('/settings')} />
             <div className="topbar-user-block">
               <div className="topbar-avatar">{(user?.displayName || '?').slice(0, 1)}</div>
               <div className="topbar-user-meta" style={{ lineHeight: 1.25 }}>
@@ -277,39 +203,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <SettingsPopover
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        anchorRef={settingsBtnRef as React.RefObject<HTMLElement>}
-        onOpenSettingsPage={() => navigate('/settings')}
-      />
     </div>
-  )
-}
-
-function ThemeToggleInner({ mode, setMode }: { mode: ThemeMode; setMode: (m: ThemeMode) => void }) {
-  useEffect(() => {
-    return watchSystemTheme(() => {
-      if (getThemeMode() === 'system') applyThemeMode('system')
-    })
-  }, [])
-  const icon = mode === 'light' ? 'sun' : mode === 'dark' ? 'moon' : 'monitor'
-  return (
-    <button
-      type="button"
-      className="btn btn-ghost topbar-control-btn"
-      data-testid="theme-toggle"
-      aria-label={'主题：' + themeLabel(mode) + '（点击切换）'}
-      onClick={() => {
-        const n = nextThemeMode(mode)
-        setMode(n)
-        applyThemeMode(n)
-      }}
-      style={{ color: 'var(--fg)' }}
-    >
-      <Icon name={icon} size={16} />
-      <span className="topbar-control-label" style={{ fontSize: 12 }}>{themeLabel(mode)}</span>
-    </button>
   )
 }
 

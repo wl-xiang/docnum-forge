@@ -14,7 +14,7 @@ export function SettingsPopover({
   open: boolean
   onClose: () => void
   anchorRef: React.RefObject<HTMLElement>
-  onOpenSettingsPage: () => void
+  onOpenSettingsPage?: () => void
 }) {
   const { menuRef, pos } = useFloatingPosition(open, anchorRef, {
     matchWidth: false,
@@ -79,21 +79,23 @@ export function SettingsPopover({
         </Button>
       </div>
       <AccentSettings compact />
-      <div style={{ marginTop: 'var(--s-3)', paddingTop: 'var(--s-3)', borderTop: '1px solid var(--line)' }}>
-        <Button
-          variant="secondary"
-          size="sm"
-          style={{ width: '100%', borderRadius: 'var(--r-popover-inner)' }}
-          data-testid="open-full-settings"
-          onClick={() => {
-            onClose()
-            onOpenSettingsPage()
-          }}
-        >
-          进入个人设置与账号安全
-          <Icon name="chevronRight" size={16} />
-        </Button>
-      </div>
+      {onOpenSettingsPage && (
+        <div style={{ marginTop: 'var(--s-3)', paddingTop: 'var(--s-3)', borderTop: '1px solid var(--line)' }}>
+          <Button
+            variant="secondary"
+            size="sm"
+            style={{ width: '100%', borderRadius: 'var(--r-popover-inner)' }}
+            data-testid="open-full-settings"
+            onClick={() => {
+              onClose()
+              onOpenSettingsPage()
+            }}
+          >
+            进入个人设置与账号安全
+            <Icon name="chevronRight" size={16} />
+          </Button>
+        </div>
+      )}
     </div>,
     document.body
   )

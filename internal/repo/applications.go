@@ -13,7 +13,7 @@ const appSelect = `
 	SELECT a.id, a.workspace_id, a.template_id, COALESCE(nt.name, ''), a.number,
 		a.title, a.remark, a.void_reason, a.applicant_id, a.applicant_name, COALESCE(au.username, ''),
 		a.display_snapshot, a.blocks_snapshot, a.status, a.review_comment, a.reviewed_by, COALESCE(ru.display_name, ''),
-		a.reviewed_at, a.applied_at, a.is_imported, COALESCE(a.idempotency_key, ''), a.created_at, a.updated_at
+		a.reviewed_at, a.applied_at, a.is_imported, COALESCE(a.idempotency_key, ''), a.created_at, a.updated_at, a.seed_batch_id
 	FROM applications a
 	LEFT JOIN number_templates nt ON nt.id = a.template_id AND nt.workspace_id = a.workspace_id
 	LEFT JOIN users au ON au.id = a.applicant_id
@@ -22,14 +22,20 @@ const appSelect = `
 func scanApp(sc interface{ Scan(...any) error }) (*model.Application, error) {
 	var a model.Application
 	var imp int
+	var seed sql.NullInt64
 	if err := sc.Scan(&a.ID, &a.WorkspaceID, &a.TemplateID, &a.Template.Name, &a.Number,
 		&a.Title, &a.Remark, &a.VoidReason, &a.ApplicantID, &a.ApplicantName, &a.ApplicantAcct,
 		&a.Display, &a.BlocksSnapshot, &a.Status, &a.ReviewComment, &a.ReviewedBy, &a.ReviewerName,
-		&a.ReviewedAt, &a.AppliedAt, &imp, &a.IdempotencyKey, &a.CreatedAt, &a.UpdatedAt); err != nil {
+		&a.ReviewedAt, &a.AppliedAt, &imp, &a.IdempotencyKey, &a.CreatedAt, &a.UpdatedAt, &seed); err != nil {
 		return nil, err
 	}
 	a.Template.ID = a.TemplateID
 	a.IsImported = imp == 1
+	if seed.Valid {
+		v := seed.Int64
+		a.SeedBatchID = &v
+		a.IsTest = true
+	}
 	return &a, nil
 }
 

@@ -5,7 +5,7 @@ import { api, errorMessage } from '../lib/api'
 import type { SetupStatus } from '../lib/types'
 import { useAuth } from '../lib/auth'
 import { Button, Alert, TextInput } from '../components/ui'
-import { ThemeToggle } from '../components/Layout'
+import { AppearanceEntry } from '../components/AppearanceEntry'
 import { Icon } from '../components/icons'
 
 export default function LoginPage() {
@@ -62,7 +62,7 @@ export default function LoginPage() {
     <div style={{ minHeight: '100vh', position: 'relative' }}>
       <div className="app-bg-glow" />
       <div style={{ position: 'absolute', top: 16, right: 24, zIndex: 10 }}>
-        <ThemeToggle />
+        <AppearanceEntry />
       </div>
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--s-6)' }}>
         <div style={{ width: '100%', maxWidth: 920, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--s-8)', alignItems: 'center' }}>
@@ -90,7 +90,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="card card-pad-8">
+          <div className="card card-padded">
             <h2 style={{ fontSize: 20, fontWeight: 600, margin: '0 0 var(--s-1)', color: 'var(--fg)' }}>账号登录</h2>
             <div style={{ fontSize: 13, color: 'var(--fg-muted)', marginBottom: 'var(--s-6)' }}>请输入你的内网登录账号与密码</div>
 

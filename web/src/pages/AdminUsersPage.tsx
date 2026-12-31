@@ -30,6 +30,7 @@ import {
 } from '../components/ui'
 import { GuardSuperAdmin } from '../components/Layout'
 import { Icon } from '../components/icons'
+import { TestBadge } from '../components/TestBadge'
 
 export default function AdminUsersPage() {
   return (
@@ -163,7 +164,7 @@ function AdminUsersInner() {
                   items.map((u) => (
                     <tr key={u.id} data-user-row={u.username}>
                       <td>
-                        <div style={{ fontWeight: 600 }}>{u.displayName}{u.id === me?.id && <span style={{ marginLeft: 6 }}><Badge kind="primary">我</Badge></span>}</div>
+                        <div style={{ fontWeight: 600 }}>{u.displayName}{u.id === me?.id && <span style={{ marginLeft: 6 }}><Badge kind="primary">我</Badge></span>}<TestBadge show={u.isTest} /></div>
                         <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{u.username}</div>
                       </td>
                       <td>{u.isSuperAdmin ? <Badge kind="primary">超级管理员</Badge> : <Badge kind="neutral">普通用户 / 工作区成员</Badge>}</td>

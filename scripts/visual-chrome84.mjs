@@ -467,7 +467,10 @@ async function main() {
       if (audit.tokens.cardBorderRadius !== '16px') tokenIssues.push('card borderRadius=' + audit.tokens.cardBorderRadius)
       if (audit.tokens.btnBorderRadius !== '8px') tokenIssues.push('btn borderRadius=' + audit.tokens.btnBorderRadius)
       if (audit.tokens.badgeBorderRadius && audit.tokens.badgeBorderRadius !== '6px') tokenIssues.push('badge borderRadius=' + audit.tokens.badgeBorderRadius)
-      if (audit.tokens.tableShellBorderRadius && audit.tokens.tableShellBorderRadius !== '12px') tokenIssues.push('table-shell borderRadius=' + audit.tokens.tableShellBorderRadius)
+      // 卡片内的表壳按嵌套规则取 0.5R=8（父卡片 R=16、内间距 16、描边 1 → d=17）
+      if (audit.tokens.tableShellBorderRadius && audit.tokens.tableShellBorderRadius !== '8px') tokenIssues.push('table-shell borderRadius=' + audit.tokens.tableShellBorderRadius)
+      // 卡片内距全局统一为 16px
+      if (audit.tokens.cardPaddedPadding && audit.tokens.cardPaddedPadding.replace(/\s+/g, ' ') !== '16px') tokenIssues.push('card-padded padding=' + audit.tokens.cardPaddedPadding)
       const rootR = audit.tokens.rootRadii
       const rootS = audit.tokens.rootSpacings
       if (JSON.stringify(rootR) !== JSON.stringify(['4px', '6px', '8px', '12px', '16px', '20px'])) tokenIssues.push('root radius tokens=' + rootR.join(','))
@@ -514,12 +517,14 @@ async function main() {
     dataTheme: document.documentElement.getAttribute('data-theme'),
     colorScheme: getComputedStyle(document.documentElement).colorScheme,
   }))
-  // Cycle toggle: click theme toggle 3 times starting from explicit dark -> light -> system? theme.ts order: system -> light -> dark -> system.
+  // 外观模式切换统一收敛到「设置」浮层内（顶栏不再单独放置深色模式开关）
   await shotH.page.goto(inst.baseUrl + '/apply', { waitUntil: 'networkidle0' })
-  await shotH.waitSel('[data-testid="theme-toggle"]')
+  await shotH.clickSel('[data-testid="settings-entry"]')
+  await shotH.waitSel('[data-testid="settings-popover"]', 8000)
+  await sleep(250)
   const themeCycleObserved = []
   themeCycleObserved.push(await shotH.page.evaluate(() => ({ ls: localStorage.getItem('docnum.theme'), attr: document.documentElement.getAttribute('data-theme') })))
-  await shotH.clickSel('[data-testid="theme-toggle"]')
+  await shotH.clickSel('[data-accent-mode="system"]')
   await sleep(250)
   themeCycleObserved.push(await shotH.page.evaluate(() => ({ ls: localStorage.getItem('docnum.theme'), attr: document.documentElement.getAttribute('data-theme') })))
   await shotH.page.reload({ waitUntil: 'networkidle0' })

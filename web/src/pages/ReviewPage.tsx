@@ -22,6 +22,7 @@ import {
   useToast,
 } from '../components/ui'
 import { NoWorkspaceGuard } from '../components/Layout'
+import { TestBadge } from '../components/TestBadge'
 import { Tooltip } from '../components/Tooltip'
 
 export default function ReviewPage() {
@@ -283,6 +284,7 @@ function ReviewInner() {
                         <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{app.display}</td>
                         <td style={{ maxWidth: 260 }}>
                           <Tooltip label={app.title} placement="bottom" delay={320}><div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.title}</div></Tooltip>
+                          <TestBadge show={app.isTest} />
                           <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{app.template.name}</div>
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>

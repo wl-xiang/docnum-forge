@@ -487,7 +487,6 @@ export function Alert({
         gap: 'var(--s-3)',
         alignItems: 'flex-start',
         padding: 'var(--s-3) var(--s-4)',
-        borderRadius: 'var(--inner-surface-r, var(--r-lg))',
         background: c.bg,
         color: c.fg,
         fontSize: 13,

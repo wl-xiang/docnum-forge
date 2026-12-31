@@ -21,6 +21,7 @@ import {
 } from '../components/ui'
 import { GuardSuperAdmin } from '../components/Layout'
 import { Icon } from '../components/icons'
+import { TestBadge } from '../components/TestBadge'
 
 export default function AdminWorkspacesPage() {
   return (
@@ -167,7 +168,7 @@ function AdminWorkspacesInner() {
                         <tr key={w.id} data-ws-row={w.id} style={{ cursor: 'pointer' }} onClick={() => setSelectedId(w.id)}>
                           <td>
                             <div style={{ fontWeight: active ? 700 : 600, color: active ? 'var(--primary)' : 'var(--fg)' }}>
-                              {w.name} {active && <Badge kind="primary">当前选中</Badge>}
+                              {w.name} {active && <Badge kind="primary">当前选中</Badge>} <TestBadge show={w.isTest} />
                             </div>
                             <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{w.description || '—'}</div>
                           </td>
@@ -246,7 +247,7 @@ function AdminWorkspacesInner() {
                   onChange={setAddUserId}
                   options={candidateOptions}
                 />
-                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-2)', alignItems: 'start' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-3)', alignItems: 'start' }}>
                   <Select
                     label="分配角色"
                     value={addRole}

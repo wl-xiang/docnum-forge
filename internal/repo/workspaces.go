@@ -8,16 +8,24 @@ import (
 	"github.com/wl-xiang/docnum-forge/internal/model"
 )
 
+const wsCols = `id, name, description, status, created_at, updated_at, seed_batch_id`
+
 func scanWorkspace(sc interface{ Scan(...any) error }) (*model.Workspace, error) {
 	var w model.Workspace
-	if err := sc.Scan(&w.ID, &w.Name, &w.Description, &w.Status, &w.CreatedAt, &w.UpdatedAt); err != nil {
+	var seed sql.NullInt64
+	if err := sc.Scan(&w.ID, &w.Name, &w.Description, &w.Status, &w.CreatedAt, &w.UpdatedAt, &seed); err != nil {
 		return nil, err
+	}
+	if seed.Valid {
+		v := seed.Int64
+		w.SeedBatchID = &v
+		w.IsTest = true
 	}
 	return &w, nil
 }
 
 func GetWorkspaceByID(ctx context.Context, q db.Querier, id int64) (*model.Workspace, error) {
-	w, err := scanWorkspace(q.QueryRowContext(ctx, `SELECT id, name, description, status, created_at, updated_at FROM workspaces WHERE id=?`, id))
+	w, err := scanWorkspace(q.QueryRowContext(ctx, `SELECT `+wsCols+` FROM workspaces WHERE id=?`, id))
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -25,7 +33,7 @@ func GetWorkspaceByID(ctx context.Context, q db.Querier, id int64) (*model.Works
 }
 
 func GetWorkspaceByName(ctx context.Context, q db.Querier, name string) (*model.Workspace, error) {
-	w, err := scanWorkspace(q.QueryRowContext(ctx, `SELECT id, name, description, status, created_at, updated_at FROM workspaces WHERE name=?`, name))
+	w, err := scanWorkspace(q.QueryRowContext(ctx, `SELECT `+wsCols+` FROM workspaces WHERE name=?`, name))
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -34,7 +42,7 @@ func GetWorkspaceByName(ctx context.Context, q db.Querier, name string) (*model.
 
 func ListWorkspaces(ctx context.Context, q db.Querier, userID int64, isSuperAdmin bool) ([]model.Workspace, error) {
 	rows, err := q.QueryContext(ctx, `
-		SELECT w.id, w.name, w.description, w.status, w.created_at, w.updated_at, COALESCE(m.role, '')
+		SELECT w.id, w.name, w.description, w.status, w.created_at, w.updated_at, w.seed_batch_id, COALESCE(m.role, '')
 		FROM workspaces w
 		LEFT JOIN workspace_members m ON m.workspace_id = w.id AND m.user_id = ?
 		ORDER BY w.status ASC, w.name ASC, w.id ASC`, userID)
@@ -46,8 +54,14 @@ func ListWorkspaces(ctx context.Context, q db.Querier, userID int64, isSuperAdmi
 	for rows.Next() {
 		var w model.Workspace
 		var mr string
-		if err := rows.Scan(&w.ID, &w.Name, &w.Description, &w.Status, &w.CreatedAt, &w.UpdatedAt, &mr); err != nil {
+		var seed sql.NullInt64
+		if err := rows.Scan(&w.ID, &w.Name, &w.Description, &w.Status, &w.CreatedAt, &w.UpdatedAt, &seed, &mr); err != nil {
 			return nil, err
+		}
+		if seed.Valid {
+			v := seed.Int64
+			w.SeedBatchID = &v
+			w.IsTest = true
 		}
 		if isSuperAdmin {
 			w.MyRole = model.RoleSuperAdmin
@@ -66,7 +80,7 @@ func ListWorkspaces(ctx context.Context, q db.Querier, userID int64, isSuperAdmi
 }
 
 func ListAllWorkspaceNames(ctx context.Context, q db.Querier) (map[string]model.Workspace, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id, name, description, status, created_at, updated_at FROM workspaces`)
+	rows, err := q.QueryContext(ctx, `SELECT `+wsCols+` FROM workspaces`)
 	if err != nil {
 		return nil, err
 	}

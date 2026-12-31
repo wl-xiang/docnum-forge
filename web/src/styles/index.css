@@ -6,7 +6,24 @@
    ========================================================================== */
 
 :root {
-  /* Radii: 6 levels */
+  /* ==========================================================================
+     圆角体系（全局统一）
+     1) 基础刻度 6 级：--r-xs / sm / md / lg / xl / 2xl
+        角色映射（全站唯一来源，组件一律引用角色令牌，禁止裸写 px）：
+          surface-xl  = --r-xl   顶层卡片 / 侧栏 / 顶栏 / 模态面板
+          surface-lg  = --r-lg   菜单 / 表格壳 / 浮层 / 卡片内表面（独立值 B）
+          control     = --r-md   按钮 / 输入框 / 选择器触发器（独立值 B）
+          micro       = --r-sm   徽标 / chip / 日期格 / 分段按钮
+          micro-xs    = --r-xs   极小标记
+          pill        = 9999px  独立胶囊（开关滑块、头像、状态点）
+     2) 嵌套圆角：父子相邻时按 d = 描边 + 内间距 计算，规则见 lib/radius.ts：
+          d ≤ 0.5R        → r = R − d（两道弧共用圆心）
+          0.5R < d ≤ 1.25R → r = 0.5R
+          1.25R < d < 2R   → r 由 0.5R 线性过渡到 B
+          d ≥ 2R           → r = B
+        非等距角与独立胶囊保留各自的 B。下表每个令牌都注明推导口径，
+        并由 radius.test.ts 逐条断言与公式一致（误差 ≤ 0.01px）。
+     ========================================================================== */
   --r-xs: 4px;
   --r-sm: 6px;
   --r-md: 8px;
@@ -14,7 +31,24 @@
   --r-xl: 16px;
   --r-2xl: 20px;
 
-  /* Spacing: 4px base, token-only */
+  /* 侧栏几何：图标轴 x=42、文字轴 x=64（收展不移动），收起时图标在窄条内居中 */
+  --sidebar-w: 196px;
+  --sidebar-w-collapsed: 60px;
+  --sidebar-label-max: 126px;
+
+  /* ==========================================================================
+     间距体系（全局统一，倾向较窄）
+       --s-1  4px   同组元素内部的微间距（图标与文字）
+       --s-2  8px   同组紧凑元素（按钮组、标签与徽标）
+       --s-3  12px  表单控件列距 / 网格行距 / 说明文字与控件 / 区块标题与内容
+       --s-4  16px  卡片内边距 / 卡片之间 / 页面标题与首个卡片
+       --s-5  20px  宽松内边距（少用）
+       --s-6  24px  页面级留白（少用）
+       --s-8  32px  大面板内距
+       --s-10 40px  超大面板内距
+     同一关系必须用同一个值：表单控件列距恒为 --s-3，按钮组恒为 --s-2，
+     卡片内边距恒为 --s-4。由 scripts/audit-spacing.mjs 跨页实测把关。
+     ========================================================================== */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -25,17 +59,18 @@
   --s-10: 40px;
 
   /* Derived concentric radii: verified by computeNestedRadius() unit tests */
-  --r-nav-item: 8px;            /* sidebar R=16, B=8, b=1, pad=12 -> d=13 plateau -> 8 */
+  --r-card-inner: 8px;          /* 卡片/弹层内表面：父 R=16, b=1, pad=16 -> d=17 平台段 -> 0.5R=8 */
+  --r-nav-item: 8px;            /* 侧栏 R=16, B=8, b=1, pad=12 -> d=13 平台段 -> 0.5R=8 */
   --r-menu-item: 7px;           /* menu R=12, B=6, b=1, pad=4 -> d=5 (<=0.5R) -> R-d=7 */
   --r-tab-item: 9px;            /* tabs R=12, B=8, b=1, pad=2 -> d=3 (<=0.5R) -> R-d=9; 外框 2+30+2+2=36px 与按钮等高 */
   --r-popover-inner: 6px;       /* settings popover R=12, B=8, b=1, pad=12 -> d=13 plateau -> 6 */
   --r-calendar-day: 6px;        /* date popover R=12, B=8, b=1, pad=12 -> d=13 plateau -> 6 */
-  --r-builder-canvas: 12px;     /* canvas 对 modal-panel 顶/左 inset 非等距 -> 保留独立 B=12 */
-  --r-chip-radius: 6px;         /* canvas R=12, chip B=8, b=1, pad=12 -> d=13 plateau -> 6 */
+  --r-builder-canvas: 8px;      /* 构建画布：modal-panel R=16, b=1, pad=16 -> d=17 平台段 -> 0.5R=8 */
+  --r-chip-radius: 6px;         /* 画布 R=8, chip B=8, b=1, pad=12 -> d=13 过渡段(t=0.5) -> 6 */
   --r-chip-control: 4.67px;     /* chip R=6, input/btn B=8, b=1, pad=8 -> d=9 (t=1/3) -> 4.67 */
   --r-chip-badge: 4px;          /* chip R=6, badge B=6, b=1, pad=8 -> d=9 (t=1/3) -> 4 */
-  --r-table-header-inner: 11px; /* table-shell R=12, th B=8, b=1, pad=0 -> d=1 -> R-d=11（底0 分段） */
-  --inner-surface-r: var(--r-lg);
+  --r-table-header-inner: 11px; /* 独立表格壳 R=12, th B=8, b=1, pad=0 -> d=1 -> R-d=11 */
+  --r-alert: var(--r-lg);        /* 独立告警条圆角（未嵌入卡片时） */
 
   /* Glassmorphism & surfaces */
   --glass-bg: rgba(255, 255, 255, 0.72);
@@ -99,6 +134,9 @@
   --badge-warning-bg: #fef3c7;
   --badge-danger-fg: #b91c1c;
   --badge-danger-bg: #fee2e2;
+  --badge-test-fg: #7c3aed;
+  --badge-test-bg: #ede9fe;
+  --badge-test-border: #c4b5fd;
 
   --overlay-bg: rgba(15, 23, 42, 0.42);
   --scrollbar-thumb: rgba(100, 116, 139, 0.35);
@@ -164,6 +202,9 @@
   --badge-warning-bg: rgba(251, 191, 36, 0.14);
   --badge-danger-fg: #fca5a5;
   --badge-danger-bg: rgba(248, 113, 113, 0.15);
+  --badge-test-fg: #c4b5fd;
+  --badge-test-bg: rgba(139, 92, 246, 0.20);
+  --badge-test-border: rgba(196, 181, 253, 0.55);
 
   --overlay-bg: rgba(2, 6, 14, 0.66);
   --scrollbar-thumb: rgba(148, 163, 184, 0.28);
@@ -319,11 +360,15 @@ body {
   position: relative;
 }
 
-.card-padded { padding: var(--s-5); }
+/* 卡片内距全局统一为 16px：使「卡片 → 内表面」的 d 恒为 1+16=17，
+   嵌套圆角稳定落在 0.5R=8 平台段，避免同一角色在不同卡片里出现两种半径。 */
+.card-padded { padding: var(--s-4); }
 .card-pad-4 { padding: var(--s-4); }
-.card-pad-6 { padding: var(--s-6); }
-.card-pad-8 { padding: var(--s-8); }
-.card-pad-10 { padding: var(--s-10); }
+
+/* 卡片内的说明文字：与后续控件统一留 --s-3，避免出现 0 间距贴死 */
+.card > p {
+  margin-bottom: var(--s-3);
+}
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .card { background: var(--solid-card); }
@@ -337,7 +382,20 @@ body {
 .inner-surface {
   background: var(--table-bg);
   border: 1px solid var(--line);
-  border-radius: var(--inner-surface-r, var(--r-lg));
+  border-radius: var(--r-lg);
+}
+/* 卡片内的内表面：父 R=16、内间距 16、描边 1 -> d=17 -> r=0.5R=8 */
+.card .inner-surface,
+.modal-body .inner-surface {
+  border-radius: var(--r-card-inner);
+}
+
+/* 告警条：独立时用 B=12；嵌入卡片时按嵌套规则取 0.5R=8 */
+.alert-banner {
+  border-radius: var(--r-alert);
+}
+.card .alert-banner {
+  border-radius: var(--r-card-inner);
 }
 
 /* When a card contains a long (>50 rows) list, switch to solid surface to save GPU */
@@ -506,7 +564,7 @@ body {
 .filter-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: var(--s-4);
+  column-gap: var(--s-3);
   row-gap: var(--s-3);
   align-items: start;
   min-width: 0;
@@ -771,15 +829,28 @@ body {
 .badge-success { color: var(--badge-success-fg); background: var(--badge-success-bg); }
 .badge-warning { color: var(--badge-warning-fg); background: var(--badge-warning-bg); }
 .badge-danger  { color: var(--badge-danger-fg);  background: var(--badge-danger-bg); }
+/* 「测试」标记：用于「生成测试数据」模块产生的实体，一眼可辨 */
+.badge-test {
+  color: var(--badge-test-fg);
+  background: var(--badge-test-bg);
+  border: 1px dashed var(--badge-test-border);
+  font-weight: 600;
+}
 
 /* ---- Tables: segmented thead; table-shell inner radius follows parent card context ---- */
 .table-shell {
   width: 100%;
   background: var(--table-bg);
   border: 1px solid var(--line);
-  border-radius: var(--r-lg);
   overflow: hidden;
-  --table-header-r: var(--r-table-header-inner);
+  /* 表壳半径随容器上下文变化；表头 r = 表壳 R − 描边（同心，d=1） */
+  --table-shell-r: var(--r-lg);
+  --table-header-r: calc(var(--table-shell-r) - 1px);
+  border-radius: var(--table-shell-r);
+}
+/* 卡片内的表壳：父 R=16、内间距 16、描边 1 -> d=17 -> r=0.5R=8 */
+.card .table-shell {
+  --table-shell-r: var(--r-card-inner);
 }
 .table-scroll {
   overflow-x: auto;
@@ -1034,7 +1105,7 @@ table.ui-table {
   align-items: center;
   justify-content: space-between;
   gap: var(--s-4);
-  margin-bottom: var(--s-6);
+  margin-bottom: var(--s-4);
   flex-wrap: wrap;
 }
 .page-title {
@@ -1066,13 +1137,13 @@ table.ui-table {
   top: var(--s-3);
   left: var(--s-3);
   bottom: var(--s-3);
-  width: 220px;
+  width: var(--sidebar-w);
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   border-radius: var(--r-xl);
-  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.07);
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -1081,10 +1152,10 @@ table.ui-table {
   will-change: width;
 }
 [data-theme="dark"] .sidebar-shell {
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.32);
 }
 .sidebar-shell[data-collapsed="true"] {
-  width: 86px;
+  width: var(--sidebar-w-collapsed);
 }
 .sidebar-brand {
   flex-shrink: 0;
@@ -1092,7 +1163,7 @@ table.ui-table {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: 0 var(--s-6);
+  padding: 0 var(--s-3);
   border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
@@ -1143,7 +1214,7 @@ table.ui-table {
   display: flex;
   align-items: center;
   height: 40px;
-  padding: 0 var(--s-5);
+  padding: 0 var(--s-2);
   margin-bottom: var(--s-1);
   border-radius: var(--r-nav-item);
   text-decoration: none;
@@ -1193,7 +1264,7 @@ table.ui-table {
 }
 .nav-label {
   margin-left: var(--s-3);
-  max-width: 140px;
+  max-width: var(--sidebar-label-max);
   overflow: hidden;
   opacity: 1;
   transform: translateX(0);
@@ -1213,7 +1284,7 @@ table.ui-table {
 .nav-section-label {
   height: 20px;
   line-height: 20px;
-  margin: var(--s-4) var(--s-2) var(--s-1);
+  margin: var(--s-4) var(--s-2) var(--s-1) var(--s-10);
   font-size: 12px;
   font-weight: 600;
   color: var(--fg-muted);
@@ -1244,7 +1315,7 @@ table.ui-table {
   align-items: center;
   width: 100%;
   height: 32px;
-  padding: 0 var(--s-5);
+  padding: 0 var(--s-2);
   margin-bottom: var(--s-2);
   border-radius: var(--r-nav-item);
   color: var(--fg-muted);
@@ -1258,7 +1329,7 @@ table.ui-table {
   align-items: center;
   width: 100%;
   height: 36px;
-  padding: 0 var(--s-5);
+  padding: 0 var(--s-2);
   border: none;
   border-radius: var(--r-nav-item);
   background: transparent;
@@ -1291,14 +1362,14 @@ table.ui-table {
 .app-shell {
   position: relative;
   z-index: 1;
-  margin-left: calc(var(--s-3) + 220px + var(--s-3));
+  margin-left: calc(var(--s-3) + var(--sidebar-w) + var(--s-3));
   margin-right: var(--s-3);
   min-height: 100vh;
   transition: margin-left 0.44s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: margin-left;
 }
 .app-shell[data-sidebar-collapsed="true"] {
-  margin-left: calc(var(--s-3) + 86px + var(--s-3));
+  margin-left: calc(var(--s-3) + var(--sidebar-w-collapsed) + var(--s-3));
 }
 .topbar {
   position: sticky;

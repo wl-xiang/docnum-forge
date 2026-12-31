@@ -258,7 +258,7 @@ function AdminAuditInner() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 'var(--s-4)' }}>
         <div className="card card-padded">
           <h2 className="section-title">数据库在线备份</h2>
-          <p style={{ fontSize: 13, color: 'var(--fg-muted)', marginTop: 0 }}>使用 SQLite 在线备份 API 在单写者保护下生成一致性快照，保存在 <code>Data/backups/</code>。</p>
+          <p style={{ fontSize: 13, color: 'var(--fg-muted)', margin: '0 0 var(--s-3) 0' }}>使用 SQLite 在线备份 API 在单写者保护下生成一致性快照，保存在 <code>Data/backups/</code>。</p>
           <Button variant="primary" loading={backupLoading} onClick={doBackup} icon={<Icon name="archive" size={16} />} data-testid="manual-backup-btn">
             立即执行备份
           </Button>
@@ -293,7 +293,7 @@ function AdminAuditInner() {
 
         <div className="card card-padded">
           <h2 className="section-title">到期审计归档清理</h2>
-          <p style={{ fontSize: 13, color: 'var(--fg-muted)', marginTop: 0 }}>
+          <p style={{ fontSize: 13, color: 'var(--fg-muted)', margin: '0 0 var(--s-3) 0' }}>
             按保留天数筛选到期审计日志：<strong>先导出为 xlsx 归档文件到 Data/backups/</strong>，确认文件写入成功后再在事务中删除原记录，杜绝先删后备导致审计丢失。默认保留 730 天（2 年）。
           </p>
           <TextInput label="保留最近 N 天内的审计日志（30–3650）" value={days} onChange={(e) => setDays(e.target.value.replace(/[^0-9]/g, ''))} />

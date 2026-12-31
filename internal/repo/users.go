@@ -9,16 +9,22 @@ import (
 	"github.com/wl-xiang/docnum-forge/internal/model"
 )
 
-const userCols = `id, username, password_hash, display_name, is_super_admin, is_active, token_version, created_at, updated_at`
+const userCols = `id, username, password_hash, display_name, is_super_admin, is_active, token_version, created_at, updated_at, seed_batch_id`
 
 func scanUser(sc interface{ Scan(...any) error }) (*model.User, error) {
 	var u model.User
 	var sa, act int
-	if err := sc.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.DisplayName, &sa, &act, &u.TokenVersion, &u.CreatedAt, &u.UpdatedAt); err != nil {
+	var seed sql.NullInt64
+	if err := sc.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.DisplayName, &sa, &act, &u.TokenVersion, &u.CreatedAt, &u.UpdatedAt, &seed); err != nil {
 		return nil, err
 	}
 	u.IsSuperAdmin = sa == 1
 	u.IsActive = act == 1
+	if seed.Valid {
+		v := seed.Int64
+		u.SeedBatchID = &v
+		u.IsTest = true
+	}
 	return &u, nil
 }
 

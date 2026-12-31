@@ -99,6 +99,9 @@ type User struct {
 	CreatedAt    string `json:"createdAt"`
 	UpdatedAt    string `json:"updatedAt"`
 	PasswordHash string `json:"-"`
+	// SeedBatchID 非空表示该账号由「生成测试数据」创建；IsTest 供前端展示「测试」标记。
+	SeedBatchID *int64 `json:"-"`
+	IsTest      bool   `json:"isTest"`
 }
 
 type Workspace struct {
@@ -110,6 +113,9 @@ type Workspace struct {
 	IsAdmin     bool   `json:"isAdmin"`          // can administer this workspace
 	CreatedAt   string `json:"createdAt"`
 	UpdatedAt   string `json:"updatedAt"`
+	// SeedBatchID 非空表示该工作区由「生成测试数据」创建；IsTest 供前端展示「测试」标记。
+	SeedBatchID *int64 `json:"-"`
+	IsTest      bool   `json:"isTest"`
 }
 
 type Member struct {
@@ -135,6 +141,9 @@ type Template struct {
 	CreatedBy   int64   `json:"createdBy"`
 	CreatedAt   string  `json:"createdAt"`
 	UpdatedAt   string  `json:"updatedAt"`
+	// SeedBatchID 非空表示该模板由「生成测试数据」创建；IsTest 供前端展示「测试」标记。
+	SeedBatchID *int64 `json:"-"`
+	IsTest      bool   `json:"isTest"`
 }
 
 type TemplateRef struct {
@@ -167,6 +176,9 @@ type Application struct {
 	CreatedAt      string      `json:"createdAt"`
 	UpdatedAt      string      `json:"updatedAt"`
 	Replayed       bool        `json:"replayed,omitempty"`
+	// SeedBatchID 非空表示该申请由「生成测试数据」创建；IsTest 供前端展示「测试」标记。
+	SeedBatchID *int64 `json:"-"`
+	IsTest      bool   `json:"isTest"`
 }
 
 type PoolStat struct {

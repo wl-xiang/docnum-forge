@@ -8,12 +8,18 @@ import (
 	"github.com/wl-xiang/docnum-forge/internal/model"
 )
 
-const tplCols = `id, workspace_id, name, blocks_json, sample, pad_width, max_number, status, created_by, created_at, updated_at`
+const tplCols = `id, workspace_id, name, blocks_json, sample, pad_width, max_number, status, created_by, created_at, updated_at, seed_batch_id`
 
 func scanTemplate(sc interface{ Scan(...any) error }) (*model.Template, error) {
 	var t model.Template
-	if err := sc.Scan(&t.ID, &t.WorkspaceID, &t.Name, &t.BlocksJSON, &t.Sample, &t.PadWidth, &t.MaxNumber, &t.Status, &t.CreatedBy, &t.CreatedAt, &t.UpdatedAt); err != nil {
+	var seed sql.NullInt64
+	if err := sc.Scan(&t.ID, &t.WorkspaceID, &t.Name, &t.BlocksJSON, &t.Sample, &t.PadWidth, &t.MaxNumber, &t.Status, &t.CreatedBy, &t.CreatedAt, &t.UpdatedAt, &seed); err != nil {
 		return nil, err
+	}
+	if seed.Valid {
+		v := seed.Int64
+		t.SeedBatchID = &v
+		t.IsTest = true
 	}
 	blocks, err := model.DecodeBlocks(t.BlocksJSON)
 	if err != nil {

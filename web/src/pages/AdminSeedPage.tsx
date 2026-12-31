@@ -116,7 +116,7 @@ function AdminSeedInner() {
       <div>
         <div className="page-header">
           <div>
-            <h1 className="page-title">测试数据生成</h1>
+            <h1 className="page-title">生成测试数据</h1>
             <p style={{ color: 'var(--fg-muted)' }}>安全开关控制的功能，生产环境默认关闭。</p>
           </div>
         </div>
@@ -129,7 +129,7 @@ function AdminSeedInner() {
             </ul>
           </Alert>
           <p style={{ fontSize: 13, color: 'var(--fg-muted)', marginBottom: 0 }}>
-            未开启时，后端接口返回 404、顶栏侧边栏也不显示「测试数据」菜单，界面不会报错白屏。种子测试账号统一密码为 <code>test@1234</code>。
+            未开启时后端生成接口返回 404，界面不会报错白屏；「生成测试数据」菜单仍保留在系统管理中，可随时回来查看该功能的开启方式。种子测试账号统一密码为 <code>test@1234</code>。
           </p>
         </div>
       </div>
@@ -140,9 +140,9 @@ function AdminSeedInner() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">测试数据生成</h1>
+          <h1 className="page-title">生成测试数据</h1>
           <p style={{ color: 'var(--fg-muted)', margin: 'var(--s-1) 0 0' }}>
-            全部样例数据均通过系统真实服务流程创建（真实账号、真实 bcrypt 哈希、真实申请与审核状态机），测试账号密码统一为 <strong>test@1234</strong>。
+            自动随机生成工作区与用户（每个工作区首位用户为管理员，其余为普通成员），全部样例数据均通过系统真实服务流程创建（真实账号、真实 bcrypt 哈希、真实申请与审核状态机），测试账号密码统一为 <strong>test@1234</strong>。
           </p>
         </div>
       </div>

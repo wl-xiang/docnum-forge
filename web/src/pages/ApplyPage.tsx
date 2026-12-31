@@ -177,7 +177,7 @@ export default function ApplyPage() {
   if (phase === 'result' && result) {
     return (
       <div style={{ maxWidth: 760, margin: 'var(--s-6) auto' }} data-testid="apply-result">
-        <div className="card card-pad-10" style={{ textAlign: 'center' }}>
+        <div className="card card-padded" style={{ textAlign: 'center' }}>
           <div style={{ display: 'inline-flex', width: 56, height: 56, borderRadius: 9999, background: 'var(--badge-success-bg)', color: 'var(--badge-success-fg)', alignItems: 'center', justifyContent: 'center', marginBottom: 'var(--s-4)' }}>
             <Icon name="check" size={24} />
           </div>
@@ -189,7 +189,7 @@ export default function ApplyPage() {
           <div
             style={{
               padding: 'var(--s-8) var(--s-6)',
-              borderRadius: 'var(--r-lg)',
+              borderRadius: 'var(--r-card-inner)',
               background: 'var(--table-bg)',
               border: '1px solid var(--line-strong)',
               marginBottom: 'var(--s-6)',
