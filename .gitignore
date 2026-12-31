@@ -17,3 +17,6 @@
 /visual-baseline-current/
 *.log
 .DS_Store
+
+# 前后对比脚本的临时文件
+/docs/ui-compare/raw/.board-tmp.html
